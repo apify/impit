@@ -110,8 +110,6 @@ jobs:
       - name: pytest
         shell: bash
         working-directory: impit-python
-        env:
-            APIFY_HTTPBIN_TOKEN: ${{ secrets.APIFY_HTTPBIN_TOKEN }}
         run: |
           set -e
           uv venv
@@ -165,7 +163,7 @@ jobs:
         uses: addnab/docker-run-action@v3
         with:
           image: alpine:latest
-          options: -v ${{ github.workspace }}:/io -w /io/impit-python -e APIFY_HTTPBIN_TOKEN=${{ secrets.APIFY_HTTPBIN_TOKEN }}
+          options: -v ${{ github.workspace }}:/io -w /io/impit-python
           run: |
             set -e
             apk add py3-pip py3-virtualenv
@@ -184,8 +182,6 @@ jobs:
           distro: alpine_latest
           githubToken: ${{ github.token }}
           dockerRunArgs: -v ${{ github.workspace }}:/io -w /io/impit-python
-          env: |
-            APIFY_HTTPBIN_TOKEN: ${{ secrets.APIFY_HTTPBIN_TOKEN || '' }}
           install: |
             apk add py3-virtualenv
           run: |
@@ -245,8 +241,6 @@ jobs:
       - name: pytest
         shell: bash
         working-directory: impit-python
-        env:
-            APIFY_HTTPBIN_TOKEN: ${{ secrets.APIFY_HTTPBIN_TOKEN }}
         run: |
           uv venv
           source .venv/Scripts/activate
@@ -299,8 +293,6 @@ jobs:
 
       - name: pytest
         working-directory: impit-python
-        env:
-            APIFY_HTTPBIN_TOKEN: ${{ secrets.APIFY_HTTPBIN_TOKEN }}
         run: |
           uv venv
           source .venv/bin/activate
