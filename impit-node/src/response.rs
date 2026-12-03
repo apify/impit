@@ -1,10 +1,11 @@
 #![allow(clippy::await_holding_refcell_ref, deprecated)]
-use crate::abortable_stream::AbortableStream;
+use crate::abortable_stream::{aborted_error, AbortableStream};
 use impit::utils::{decode, ContentType};
 use napi::bindgen_prelude::JsObjectValue;
 use napi::{
   bindgen_prelude::{
-    BufferSlice, FromNapiValue, Function, Object, ReadableStream, Result, This, ToNapiValue,
+    ArrayBuffer, BufferSlice, FromNapiValue, Function, Object, ReadableStream, Result, This,
+    ToNapiValue,
   },
   sys, Env, JsValue, Unknown,
 };
@@ -62,8 +63,8 @@ pub struct ImpitResponse {
   /// In case of redirects, this will be the final URL after all redirects have been followed.
   pub url: String,
   // Shared sender used to immediately signal abort to the JS ReadableStream without polling.
-  abort_receiver: Arc<tokio::sync::Mutex<Option<tokio::sync::mpsc::Receiver<()>>>>,
-  abort_sender: Arc<tokio::sync::Mutex<Option<tokio::sync::mpsc::Sender<()>>>>,
+  abort_receiver: Arc<tokio::sync::Mutex<tokio::sync::mpsc::Receiver<()>>>,
+  abort_sender: tokio::sync::mpsc::Sender<()>,
 }
 
 impl ToNapiValue for &mut Headers {
@@ -102,6 +103,7 @@ impl<'env> ImpitResponse {
     let headers = Headers(headers_vec);
     let ok = response.status().is_success();
     let url = response.url().to_string();
+    let (tx_abort, rx_abort) = tokio::sync::mpsc::channel::<()>(1);
 
     Ok(Self {
       inner: RefCell::new(Some(response)),
@@ -110,9 +112,48 @@ impl<'env> ImpitResponse {
       headers,
       ok,
       url,
-      abort_receiver: Arc::new(tokio::sync::Mutex::new(None)),
-      abort_sender: Arc::new(tokio::sync::Mutex::new(None)),
+      abort_receiver: Arc::new(tokio::sync::Mutex::new(rx_abort)),
+      abort_sender: tx_abort,
     })
+  }
+
+  fn read_error(e: reqwest::Error) -> napi::Error {
+    napi::Error::new(
+      napi::Status::Unknown,
+      format!("Error reading response stream: {e:?}"),
+    )
+  }
+
+  fn body_already_read(env: &Env) -> napi::Error {
+    match env.throw_type_error("Body is unusable: Body has already been read", None) {
+      Ok(()) => napi::Error::from_status(napi::Status::PendingException),
+      Err(e) => e,
+    }
+  }
+
+  /// Reads the whole body on the native side and resolves with one `ArrayBuffer`, so the body
+  /// crosses into JavaScript once instead of piece by piece (see #641).
+  fn read_body_natively(&'env self, env: &'env Env) -> Result<Object<'env>> {
+    let response = self
+      .inner
+      .borrow_mut()
+      .take()
+      .ok_or_else(|| Self::body_already_read(env))?;
+    let abort_receiver = Arc::clone(&self.abort_receiver);
+
+    let promise = env.spawn_future_with_callback(
+      async move {
+        let mut rx = abort_receiver.lock().await;
+        tokio::select! {
+          // Dropping the read here drops the body, which closes the connection.
+          Some(()) = rx.recv() => Err(aborted_error()),
+          bytes = response.bytes() => bytes.map_err(Self::read_error),
+        }
+      },
+      |env, bytes| ArrayBuffer::from_data(env, Vec::from(bytes)),
+    )?;
+
+    promise.coerce_to_object()
   }
 
   fn get_inner_response(&self, env: &Env, mut this: This<Object>) -> Result<Object<'_>> {
@@ -124,7 +165,8 @@ impl<'env> ImpitResponse {
 
       let reqwest_stream = match response {
         Some(inner_response) => inner_response.bytes_stream(),
-        None => panic!("fatal: Response already consumed, but stream was not cached?"),
+        // The body was already read natively.
+        None => return Err(Self::body_already_read(env)),
       };
 
       let napi_stream = reqwest_stream.filter_map(|chunk| match chunk {
@@ -135,19 +177,8 @@ impl<'env> ImpitResponse {
 
           Some(Ok(bytes.to_vec()))
         }
-        Err(e) => Some(Err(napi::Error::new(
-          napi::Status::Unknown,
-          format!("Error reading response stream: {e:?}"),
-        ))),
+        Err(e) => Some(Err(Self::read_error(e))),
       });
-
-      let (tx_abort, rx_abort) = tokio::sync::mpsc::channel::<()>(1);
-      if let Ok(mut guard) = self.abort_sender.try_lock() {
-        *guard = Some(tx_abort);
-      }
-      if let Ok(mut guard) = self.abort_receiver.try_lock() {
-        *guard = Some(rx_abort);
-      }
 
       let abortable_stream = AbortableStream::new(napi_stream, Arc::clone(&self.abort_receiver));
       let js_stream = ReadableStream::create_with_stream_bytes(env, abortable_stream)?;
@@ -208,6 +239,11 @@ impl<'env> ImpitResponse {
   /// as the response body can only be consumed once. Subsequent calls will result in an error.
   #[napi(ts_return_type = "Promise<ArrayBuffer>")]
   pub fn array_buffer(&'env self, env: &'env Env, this: This<'env>) -> Result<Object<'env>> {
+    // Once `body` or `clone()` has turned the body into a JS stream, keep reading from that stream.
+    if this.get::<Object>(INNER_RESPONSE_PROPERTY_NAME)?.is_none() {
+      return self.read_body_natively(env);
+    }
+
     let response = self.get_inner_response(env, this)?;
 
     response
@@ -333,10 +369,6 @@ impl<'env> ImpitResponse {
   /// Use `fetch(url, { signal: AbortSignal })` to abort a request instead.
   #[napi]
   pub fn abort(&mut self) {
-    if let Ok(mut guard) = self.abort_sender.try_lock() {
-      if let Some(ref mut tx) = *guard {
-        let _ = tx.try_send(());
-      }
-    }
+    let _ = self.abort_sender.try_send(());
   }
 }

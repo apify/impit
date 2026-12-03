@@ -642,6 +642,53 @@ describe.each([
             t.expect(new Uint8Array(bytes.slice(0, 5))).toEqual(Uint8Array.from([0x3c, 0x3f, 0x78, 0x6d, 0x6c]));
         });
 
+        describe('gzip-compressed body', () => {
+            const url = new URL(routes.gzipJson.path, 'http://127.0.0.1:3001').href;
+            const expected = Buffer.from(JSON.stringify(routes.gzipJson.bodyJson));
+
+            test('.arrayBuffer() returns the whole decompressed body', async (t) => {
+                const response = await impit.fetch(url);
+                t.expect(Buffer.from(await response.arrayBuffer()).equals(expected)).toBe(true);
+            });
+
+            test('.bytes(), .text() and .json() return the whole decompressed body', async (t) => {
+                t.expect(Buffer.from(await (await impit.fetch(url)).bytes()).equals(expected)).toBe(true);
+                t.expect(await (await impit.fetch(url)).text() === expected.toString('utf8')).toBe(true);
+                t.expect(await (await impit.fetch(url)).json()).toEqual(routes.gzipJson.bodyJson);
+            });
+
+            test('.body still streams the decompressed body in pieces', async (t) => {
+                const response = await impit.fetch(url);
+                const chunks: Uint8Array[] = [];
+                for await (const chunk of response.body) chunks.push(chunk);
+
+                t.expect(chunks.length).toBeGreaterThan(1);
+                t.expect(Buffer.concat(chunks).equals(expected)).toBe(true);
+            });
+
+            test('a clone and the original both read the whole body', async (t) => {
+                const response = await impit.fetch(url);
+                const clone = response.clone();
+
+                t.expect(await clone.json()).toEqual(routes.gzipJson.bodyJson);
+                t.expect(Buffer.from(await response.arrayBuffer()).equals(expected)).toBe(true);
+            });
+        });
+
+        test('.json() strips a UTF-8 BOM', async (t) => {
+            const response = await impit.fetch(new URL(routes.bomJson.path, 'http://127.0.0.1:3001').href);
+            t.expect(await response.json()).toEqual(routes.bomJson.bodyJson);
+        });
+
+        test('reading the body twice throws a TypeError', async (t) => {
+            const response = await impit.fetch(new URL(routes.bomJson.path, 'http://127.0.0.1:3001').href);
+            await response.arrayBuffer();
+
+            await t.expect(response.arrayBuffer()).rejects.toThrow(TypeError);
+            await t.expect(response.text()).rejects.toThrow(/Body is unusable/);
+            t.expect(() => response.body).toThrow(TypeError);
+        });
+
         test('streaming response body works', async (t) => {
         const response = await impit.fetch(
             'https://apify.github.io/impit/js',
@@ -759,6 +806,18 @@ describe.each([
             await expect(response.text()).rejects.toThrow(/abort|aborted|canceled/i);
 
             expect(getEventListeners(signal, 'abort').length).toBe(0);
+        });
+
+        test('rejects a body read after the signal aborted', async () => {
+            const server = await getServer();
+            const controller = new AbortController();
+            const response = await impit.fetch(
+                `http://127.0.0.1:${(server?.address() as AddressInfo).port}/delay/3000`,
+                { signal: controller.signal }
+            );
+
+            controller.abort();
+            await expect(response.arrayBuffer()).rejects.toThrow(/abort/i);
         });
 
         // https://github.com/apify/impit/issues/597
