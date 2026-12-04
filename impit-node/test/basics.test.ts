@@ -1,6 +1,5 @@
 import http from 'http';
 import https from 'https';
-import { readFileSync } from 'fs';
 import { Readable } from 'node:stream';
 import { test, describe, expect, beforeAll, afterAll } from 'vitest';
 
@@ -10,6 +9,7 @@ import { routes, runProxyServer, runServer } from './mock.server.js';
 
 import { CookieJar } from 'tough-cookie';
 import { runSocksServer } from 'socks-server-lib';
+import { generate } from 'selfsigned';
 import { Server as ProxyServer } from 'proxy-chain';
 
 function getHttpBinUrl(path: string, https?: boolean): string {
@@ -396,17 +396,26 @@ describe.each([
         });
 
         test('ca trusts an extra CA certificate', async () => {
-            const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
-            const server = https.createServer({
-                key: fixture('localhost-key.pem'),
-                cert: fixture('localhost.pem'),
-            }, (req, res) => res.end('ok')).listen(0);
+            const ca = await generate([{ name: 'commonName', value: 'impit test CA' }], {
+                keyType: 'ec',
+                algorithm: 'sha256',
+                extensions: [
+                    { name: 'basicConstraints', cA: true, critical: true },
+                    { name: 'keyUsage', keyCertSign: true, critical: true },
+                ],
+            });
+            const { cert, private: key } = await generate([{ name: 'commonName', value: 'localhost' }], {
+                keyType: 'ec',
+                algorithm: 'sha256',
+                ca: { key: ca.private, cert: ca.cert },
+            });
+            const server = https.createServer({ key, cert }, (req, res) => res.end('ok')).listen(0);
             const url = `https://localhost:${(server.address() as AddressInfo).port}/`;
 
             try {
                 await expect(impit.fetch(url)).rejects.toThrow();
 
-                const response = await new Impit({ browser, ca: fixture('ca.pem') }).fetch(url);
+                const response = await new Impit({ browser, ca: ca.cert }).fetch(url);
                 expect(await response.text()).toBe('ok');
             } finally {
                 server.close();
