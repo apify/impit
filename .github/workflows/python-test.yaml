@@ -166,7 +166,7 @@ jobs:
           options: -v ${{ github.workspace }}:/io -w /io/impit-python
           run: |
             set -e
-            apk add py3-pip py3-virtualenv
+            apk add py3-pip py3-virtualenv py3-packaging
             python3 -m virtualenv .venv
             source .venv/bin/activate
             pip install -U uv
@@ -183,7 +183,7 @@ jobs:
           githubToken: ${{ github.token }}
           dockerRunArgs: -v ${{ github.workspace }}:/io -w /io/impit-python
           install: |
-            apk add py3-virtualenv
+            apk add py3-virtualenv py3-packaging
           run: |
             set -e
             python3 -m virtualenv .venv
