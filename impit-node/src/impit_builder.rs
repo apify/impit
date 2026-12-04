@@ -5,10 +5,12 @@ use impit::{
   impit::{ImpitBuilder, RedirectBehavior},
 };
 
-use napi::bindgen_prelude::{Either, Null, Object};
+use napi::bindgen_prelude::{Buffer, Either, Either3, Null, Object};
 use napi_derive::napi;
 
 use crate::cookies::NodeCookieJar;
+
+type CaCertificates = Either3<String, Buffer, Vec<Either<String, Buffer>>>;
 
 /// Supported browsers for emulation.
 ///
@@ -62,6 +64,14 @@ pub struct ImpitOptions<'a> {
   ///
   /// @default `false`
   pub ignore_tls_errors: Option<bool>,
+  /// Additional CA certificates to trust, in PEM format.
+  ///
+  /// Unlike the `ca` option of Node's `tls` module, these are trusted in addition to the default root certificates.
+  /// This is useful e.g. with TLS-intercepting proxies that sign the server certificates with their own CA.
+  ///
+  /// @default `undefined`
+  #[napi(ts_type = "string | Buffer | Array<string | Buffer>")]
+  pub ca: Option<CaCertificates>,
   /// Whether to fallback to a vanilla user-agent if the emulated browser
   /// is not supported by the target website.
   ///
@@ -168,6 +178,24 @@ impl ImpitOptions<'_> {
     }
     if let Some(ignore_tls_errors) = self.ignore_tls_errors {
       config = config.with_ignore_tls_errors(ignore_tls_errors);
+    }
+    if let Some(ca) = self.ca {
+      let certificates = match ca {
+        Either3::A(pem) => vec![Either::A(pem)],
+        Either3::B(pem) => vec![Either::B(pem)],
+        Either3::C(pems) => pems,
+      };
+      let pem = certificates
+        .iter()
+        .map(|pem| match pem {
+          Either::A(pem) => pem.as_bytes(),
+          Either::B(pem) => pem,
+        })
+        .collect::<Vec<_>>()
+        .join(&b'\n');
+      config = config
+        .with_ca_certificates(&pem)
+        .map_err(|e| napi::Error::from_reason(e.to_string()))?;
     }
     if let Some(vanilla_fallback) = self.vanilla_fallback {
       config = config.with_fallback_to_vanilla(vanilla_fallback);

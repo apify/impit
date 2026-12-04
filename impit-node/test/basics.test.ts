@@ -1,4 +1,6 @@
 import http from 'http';
+import https from 'https';
+import { readFileSync } from 'fs';
 import { Readable } from 'node:stream';
 import { test, describe, expect, beforeAll, afterAll } from 'vitest';
 
@@ -391,6 +393,24 @@ describe.each([
             const json = await response.json();
 
             expect(json.ip).toBe(remoteAddress);
+        });
+
+        test('ca trusts an extra CA certificate', async () => {
+            const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
+            const server = https.createServer({
+                key: fixture('localhost-key.pem'),
+                cert: fixture('localhost.pem'),
+            }, (req, res) => res.end('ok')).listen(0);
+            const url = `https://localhost:${(server.address() as AddressInfo).port}/`;
+
+            try {
+                await expect(impit.fetch(url)).rejects.toThrow();
+
+                const response = await new Impit({ browser, ca: fixture('ca.pem') }).fetch(url);
+                expect(await response.text()).toBe('ok');
+            } finally {
+                server.close();
+            }
         });
     });
 

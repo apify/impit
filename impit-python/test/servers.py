@@ -6,11 +6,15 @@ import contextlib
 import http.server
 import re
 import socket
+import ssl
 import threading
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+
+FIXTURES = Path(__file__).parent / 'fixtures'
 
 
 @contextlib.contextmanager
@@ -71,6 +75,33 @@ def set_cookie_server(cookies: list[str]) -> Iterator[int]:
             pass
 
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield server.server_address[1]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@contextlib.contextmanager
+def tls_server() -> Iterator[int]:
+    """Answer every request with `ok` over HTTPS with a certificate signed by `fixtures/ca.pem`, and yield the port."""
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.send_header('Content-Length', '2')
+            self.end_headers()
+            self.wfile.write(b'ok')
+
+        def log_message(self, *_: object) -> None:
+            pass
+
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(FIXTURES / 'localhost.pem', FIXTURES / 'localhost-key.pem')
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    server.socket = context.wrap_socket(server.socket, server_side=True)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:

@@ -1,4 +1,5 @@
 from __future__ import annotations
+import os
 from http.cookiejar import CookieJar
 from .cookies import Cookies
 from .headers import Headers
@@ -431,6 +432,9 @@ class Client:
 
                 This can be used to ignore TLS errors (e.g., self-signed certificates).
 
+                Can also be a path to a PEM file with CA certificates to trust in addition to the default ones
+                (e.g., the CA of a TLS-intercepting proxy).
+
                 True by default.
             default_encoding:
                 Default encoding for response.text field (e.g., "utf-8", "cp1252").
@@ -486,7 +490,7 @@ class Client:
         http3: bool | None = None,
         proxy: str | None = None,
         timeout: float | None = ...,
-        verify: bool | None = None,
+        verify: bool | str | os.PathLike[str] | None = None,
         default_encoding: str | None = None,
         follow_redirects: bool | None = None,
         max_redirects: int | None = None,
@@ -502,7 +506,8 @@ class Client:
             http3: Enable HTTP/3 support
             proxy: Proxy URL to use
             timeout: Default request timeout in seconds. Pass ``None`` to disable the timeout entirely.
-            verify: Verify SSL certificates (set to False to ignore TLS errors)
+            verify: Verify SSL certificates (set to False to ignore TLS errors, or to a path to a PEM CA bundle
+                to trust in addition to the default roots)
             default_encoding: Default encoding for response.text field (e.g., "utf-8", "cp1252"). Overrides `content-type`
                 header and bytestream prescan.
             follow_redirects: Whether to follow redirects (default: False)
@@ -813,6 +818,9 @@ class AsyncClient:
 
                 This can be used to ignore TLS errors (e.g., self-signed certificates).
 
+                Can also be a path to a PEM file with CA certificates to trust in addition to the default ones
+                (e.g., the CA of a TLS-intercepting proxy).
+
                 True by default.
             default_encoding:
                 Default encoding for response.text field (e.g., "utf-8", "cp1252").
@@ -867,7 +875,7 @@ class AsyncClient:
         http3: bool | None = None,
         proxy: str | None = None,
         timeout: float | None = ...,
-        verify: bool | None = None,
+        verify: bool | str | os.PathLike[str] | None = None,
         default_encoding: str | None = None,
         follow_redirects: bool | None = None,
         max_redirects: int | None = None,
@@ -883,7 +891,8 @@ class AsyncClient:
             http3: Enable HTTP/3 support
             proxy: Proxy URL to use
             timeout: Default request timeout in seconds. Pass ``None`` to disable the timeout entirely.
-            verify: Verify SSL certificates (set to False to ignore TLS errors)
+            verify: Verify SSL certificates (set to False to ignore TLS errors, or to a path to a PEM CA bundle
+                to trust in addition to the default roots)
             default_encoding: Default encoding for response.text field (e.g., "utf-8", "cp1252"). Overrides `content-type`
                 header and bytestream prescan.
             follow_redirects: Whether to follow redirects (default: False)
