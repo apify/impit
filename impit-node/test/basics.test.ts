@@ -686,7 +686,9 @@ describe.each([
 
             await t.expect(response.arrayBuffer()).rejects.toThrow(TypeError);
             await t.expect(response.text()).rejects.toThrow(/Body is unusable/);
-            t.expect(() => response.body).toThrow(TypeError);
+            t.expect(response.body.locked).toBe(true);
+            t.expect(() => response.body.getReader()).toThrow(TypeError);
+            await t.expect(response.arrayBuffer()).rejects.toThrow(/Body is unusable/);
         });
 
         test('streaming response body works', async (t) => {

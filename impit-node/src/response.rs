@@ -1,5 +1,6 @@
 #![allow(clippy::await_holding_refcell_ref, deprecated)]
 use crate::abortable_stream::{aborted_error, AbortableStream};
+use futures_util::future::Either;
 use impit::utils::{decode, ContentType};
 use napi::bindgen_prelude::JsObjectValue;
 use napi::{
@@ -162,11 +163,11 @@ impl<'env> ImpitResponse {
     if cached_response.is_none() {
       let mut response = self.inner.borrow_mut();
       let response = response.take();
+      let read_natively = response.is_none();
 
       let reqwest_stream = match response {
-        Some(inner_response) => inner_response.bytes_stream(),
-        // The body was already read natively.
-        None => return Err(Self::body_already_read(env)),
+        Some(inner_response) => Either::Left(inner_response.bytes_stream()),
+        None => Either::Right(futures_util::stream::empty()),
       };
 
       let napi_stream = reqwest_stream.filter_map(|chunk| match chunk {
@@ -188,10 +189,18 @@ impl<'env> ImpitResponse {
         .and_then(|global| global.get_named_property::<Function>("Response"))
         .expect("fatal: Couldn't get Response constructor");
 
-      this.set(
-        INNER_RESPONSE_PROPERTY_NAME,
-        response_constructor.new_instance(js_stream.to_unknown())?,
-      )?;
+      let js_response = response_constructor
+        .new_instance(js_stream.to_unknown())?
+        .coerce_to_object()?;
+      if read_natively {
+        // The body was already read natively. Drain the empty stand-in right away, so `body` is a
+        // locked, used stream like after `text()` in Fetch, and further reads throw a TypeError.
+        js_response
+          .get_named_property::<Function<'_, (), Object>>("arrayBuffer")?
+          .apply(Some(&js_response), ())?;
+      }
+
+      this.set(INNER_RESPONSE_PROPERTY_NAME, js_response)?;
     }
 
     this
