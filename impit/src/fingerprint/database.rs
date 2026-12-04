@@ -67,11 +67,9 @@ mod tests {
         extensions.into_iter().map(|(typ, _)| typ).collect()
     }
 
-    // TLS 1.3 forbids repeating an extension type, and BoringSSL-based servers (Google, Cloudflare)
-    // reject such a ClientHello with `decode_error` (#575).
-    #[test]
-    fn no_profile_sends_an_extension_type_twice() {
-        let profiles = [
+    /// Every built-in profile, by name.
+    fn profiles() -> Vec<(&'static str, BrowserFingerprint)> {
+        vec![
             ("chrome_100", chrome_100::fingerprint()),
             ("chrome_101", chrome_101::fingerprint()),
             ("chrome_104", chrome_104::fingerprint()),
@@ -97,10 +95,15 @@ mod tests {
             ("okhttp4", okhttp4::fingerprint()),
             ("okhttp5", okhttp5::fingerprint()),
             ("ios_18", ios_18::fingerprint()),
-        ];
+        ]
+    }
 
+    // TLS 1.3 forbids repeating an extension type, and BoringSSL-based servers (Google, Cloudflare)
+    // reject such a ClientHello with `decode_error` (#575).
+    #[test]
+    fn no_profile_sends_an_extension_type_twice() {
         let mut duplicates = Vec::new();
-        for (name, fingerprint) in profiles {
+        for (name, fingerprint) in profiles() {
             let types = client_hello_extension_types(fingerprint);
             assert!(
                 types.contains(&0x0000),
@@ -116,5 +119,48 @@ mod tests {
             duplicates.is_empty(),
             "repeated ClientHello extensions: {duplicates:?}"
         );
+    }
+
+    // Chrome leaves out MAX_FRAME_SIZE (5), Firefox MAX_HEADER_LIST_SIZE (6), and Firefox 128 also
+    // ENABLE_PUSH (2) while adding setting 9 = 1. The values are measured on the real browsers
+    // (chrome_116 on Chrome for Testing 116), except chrome_100-110's: only their leaving out 5
+    // comes from Chromium's source, and their `2:0` contradicts that source for 100, 101 and 104.
+    // ios_18 and okhttp aren't measured and send hyper's defaults, `5:16384` and `6:16384`.
+    #[test]
+    fn every_profile_has_the_expected_h2_settings() {
+        // (max_frame_size, max_header_list_size,
+        //  IMPIT_H2_OMIT_SETTINGS, IMPIT_H2_NO_RFC7540_PRIORITIES)
+        let chrome = (None, Some(262_144), "5", "");
+        let firefox = (Some(16_384), None, "6", "");
+        let firefox128 = (Some(16_384), None, "2,6", "1");
+        let hyper_defaults = (Some(16_384), Some(16_384), "", "");
+
+        let mut wrong = Vec::new();
+        for (name, fingerprint) in profiles() {
+            let (max_frame_size, max_header_list_size, omit, no_rfc7540) = match name {
+                "firefox_128" => firefox128,
+                _ if name.starts_with("chrome_") => chrome,
+                _ if name.starts_with("firefox_") => firefox,
+                _ => hyper_defaults,
+            };
+            let http2 = &fingerprint.http2;
+            let actual = (
+                http2.max_frame_size,
+                http2.max_header_list_size,
+                http2.h2_settings_env(),
+            );
+            let expected = (
+                max_frame_size,
+                max_header_list_size,
+                [
+                    ("IMPIT_H2_OMIT_SETTINGS", omit.to_string()),
+                    ("IMPIT_H2_NO_RFC7540_PRIORITIES", no_rfc7540.to_string()),
+                ],
+            );
+            if actual != expected {
+                wrong.push(format!("{name}: got {actual:?}, expected {expected:?}"));
+            }
+        }
+        assert!(wrong.is_empty(), "wrong HTTP/2 SETTINGS: {wrong:#?}");
     }
 }
