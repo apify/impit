@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::Arc, time::Duration};
+use std::{sync::Arc, time::Duration};
 
 use either::{Either, Right};
 use impit::{
@@ -6,6 +6,7 @@ use impit::{
     impit::{Impit, ImpitBuilder},
     request::RequestOptions,
 };
+use indexmap::IndexMap;
 use pyo3::{ffi::c_str, prelude::*};
 
 use crate::{
@@ -58,7 +59,7 @@ impl AsyncClient {
         max_redirects: Option<u16>,
         cookie_jar: Option<crate::Bound<'_, crate::PyAny>>,
         cookies: Option<crate::Bound<'_, crate::PyAny>>,
-        headers: Option<HashMap<String, String>>,
+        headers: Option<IndexMap<String, String>>,
         local_address: Option<String>,
     ) -> PyResult<Self> {
         let builder = ImpitBuilder::default();
@@ -140,7 +141,7 @@ impl AsyncClient {
         url: String,
         content: Option<RequestBody>,
         data: Option<RequestBody>,
-        headers: Option<HashMap<String, String>>,
+        headers: Option<IndexMap<String, String>>,
         timeout: Option<Either<f64, &str>>,
         force_http3: Option<bool>,
         follow_redirects: Option<bool>,
@@ -168,7 +169,7 @@ impl AsyncClient {
         url: String,
         content: Option<RequestBody>,
         data: Option<RequestBody>,
-        headers: Option<HashMap<String, String>>,
+        headers: Option<IndexMap<String, String>>,
         timeout: Option<Either<f64, &str>>,
         force_http3: Option<bool>,
         follow_redirects: Option<bool>,
@@ -196,7 +197,7 @@ impl AsyncClient {
         url: String,
         content: Option<RequestBody>,
         data: Option<RequestBody>,
-        headers: Option<HashMap<String, String>>,
+        headers: Option<IndexMap<String, String>>,
         timeout: Option<Either<f64, &str>>,
         force_http3: Option<bool>,
         follow_redirects: Option<bool>,
@@ -224,7 +225,7 @@ impl AsyncClient {
         url: String,
         content: Option<RequestBody>,
         data: Option<RequestBody>,
-        headers: Option<HashMap<String, String>>,
+        headers: Option<IndexMap<String, String>>,
         timeout: Option<Either<f64, &str>>,
         force_http3: Option<bool>,
         follow_redirects: Option<bool>,
@@ -252,7 +253,7 @@ impl AsyncClient {
         url: String,
         content: Option<RequestBody>,
         data: Option<RequestBody>,
-        headers: Option<HashMap<String, String>>,
+        headers: Option<IndexMap<String, String>>,
         timeout: Option<Either<f64, &str>>,
         force_http3: Option<bool>,
         follow_redirects: Option<bool>,
@@ -280,7 +281,7 @@ impl AsyncClient {
         url: String,
         content: Option<RequestBody>,
         data: Option<RequestBody>,
-        headers: Option<HashMap<String, String>>,
+        headers: Option<IndexMap<String, String>>,
         timeout: Option<Either<f64, &str>>,
         force_http3: Option<bool>,
         follow_redirects: Option<bool>,
@@ -308,7 +309,7 @@ impl AsyncClient {
         url: String,
         content: Option<RequestBody>,
         data: Option<RequestBody>,
-        headers: Option<HashMap<String, String>>,
+        headers: Option<IndexMap<String, String>>,
         timeout: Option<Either<f64, &str>>,
         force_http3: Option<bool>,
         follow_redirects: Option<bool>,
@@ -336,7 +337,7 @@ impl AsyncClient {
         url: String,
         content: Option<RequestBody>,
         data: Option<RequestBody>,
-        headers: Option<HashMap<String, String>>,
+        headers: Option<IndexMap<String, String>>,
         timeout: Option<Either<f64, &str>>,
         force_http3: Option<bool>,
         follow_redirects: Option<bool>,
@@ -365,7 +366,7 @@ impl AsyncClient {
         url: String,
         content: Option<RequestBody>,
         data: Option<RequestBody>,
-        headers: Option<HashMap<String, String>>,
+        headers: Option<IndexMap<String, String>>,
         timeout: Option<Either<f64, &str>>,
         force_http3: Option<bool>,
         follow_redirects: Option<bool>,
@@ -415,7 +416,7 @@ impl AsyncClient {
         url: String,
         content: Option<RequestBody>,
         mut data: Option<RequestBody>,
-        mut headers: Option<HashMap<String, String>>,
+        mut headers: Option<IndexMap<String, String>>,
         timeout: Option<Either<f64, &str>>,
         force_http3: Option<bool>,
         stream: Option<bool>,
