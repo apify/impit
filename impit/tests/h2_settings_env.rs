@@ -2,18 +2,11 @@
 //! tests build fingerprinted clients in parallel and would race with it.
 
 use impit::{cookie::Jar, fingerprint::database as fingerprints, impit::Impit};
-use std::sync::Mutex;
-
-const OMIT_SETTINGS: &str = "IMPIT_H2_OMIT_SETTINGS";
-const NO_RFC7540_PRIORITIES: &str = "IMPIT_H2_NO_RFC7540_PRIORITIES";
-
-/// Serializes the tests in this file: they all set the same process-wide env vars.
-static ENV_LOCK: Mutex<()> = Mutex::new(());
 
 fn h2_settings_env() -> (String, String) {
     (
-        std::env::var(OMIT_SETTINGS).unwrap(),
-        std::env::var(NO_RFC7540_PRIORITIES).unwrap(),
+        std::env::var("IMPIT_H2_OMIT_SETTINGS").unwrap(),
+        std::env::var("IMPIT_H2_NO_RFC7540_PRIORITIES").unwrap(),
     )
 }
 
@@ -21,8 +14,6 @@ fn h2_settings_env() -> (String, String) {
 // them.
 #[test]
 fn later_profile_overrides_h2_settings_env() {
-    let _guard = ENV_LOCK.lock().unwrap();
-
     Impit::<Jar>::builder()
         .with_fingerprint(fingerprints::firefox_128::fingerprint())
         .build()

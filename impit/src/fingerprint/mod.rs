@@ -101,28 +101,17 @@ impl TlsFingerprint {
 
 /// HTTP/2 configuration of a browser fingerprint, mostly the client's first SETTINGS frame.
 ///
-/// `Some` values are passed to hyper's HTTP/2 builder. For `max_frame_size` (SETTINGS id 5) and
-/// `max_header_list_size` (id 6), `None` means the setting is not sent; for the other `Option`
-/// fields, `None` keeps hyper's default. `send_enable_push: true` sends ENABLE_PUSH (id 2) as `0`
-/// (hyper always disables push); `false` leaves it out, and the server may then push, but every
-/// pushed stream is refused. `no_rfc7540_priorities: Some(b)` adds SETTINGS_NO_RFC7540_PRIORITIES
-/// (id 9, RFC 9218) with the value `b as u32`.
+/// `Some` values are passed to hyper's HTTP/2 builder; `None` keeps hyper's default unless the
+/// field's doc says otherwise. hyper's own SETTINGS correspond to `max_frame_size: Some(16_384)`,
+/// `max_header_list_size: Some(16_384)`, `send_enable_push: true` and
+/// `no_rfc7540_priorities: None`.
 ///
-/// Leaving settings out and adding setting 9 need impit's h2 (apify/h2) with support for the
-/// `IMPIT_H2_OMIT_SETTINGS` and `IMPIT_H2_NO_RFC7540_PRIORITIES` environment variables. impit sets
-/// both whenever it builds a client with a fingerprint, and h2 reads them when an HTTP/2
+/// Leaving settings out and adding setting 9 go through the `IMPIT_H2_OMIT_SETTINGS` and
+/// `IMPIT_H2_NO_RFC7540_PRIORITIES` env vars, which impit's h2 fork (apify/h2) reads when an HTTP/2
 /// connection starts. Like `pseudo_header_order` (`IMPIT_H2_PSEUDOHEADERS_ORDER`), they are
 /// process-wide: the last client built with a fingerprint decides them for every new HTTP/2
-/// connection in the process. So clients with different profiles in one process share the most
-/// recently built one's left-out settings and setting 9. (Clients without a fingerprint don't
-/// offer `h2` in ALPN and never use HTTP/2.) Only the SETTINGS frame changes; the limits h2
-/// enforces stay as configured.
-///
-/// For custom fingerprints: a struct literal must set the newer fields `max_frame_size`,
-/// `send_enable_push` and `no_rfc7540_priorities`, and `max_header_list_size: None` now leaves
-/// setting 6 out instead of sending hyper's 16 KiB default. To send what hyper sends by default,
-/// use `max_frame_size: Some(16_384)`, `max_header_list_size: Some(16_384)`,
-/// `send_enable_push: true` and `no_rfc7540_priorities: None`.
+/// connection in the process. (Clients without a fingerprint don't offer `h2` in ALPN and never
+/// use HTTP/2.) Only the SETTINGS frame changes; h2 still enforces the configured limits.
 #[derive(Clone, Debug)]
 pub struct Http2Fingerprint {
     pub pseudo_header_order: Vec<String>,
@@ -136,9 +125,10 @@ pub struct Http2Fingerprint {
     /// `16_384..=16_777_215` (RFC 9113 §6.5.2): h2 panics on other values when a connection
     /// starts, not when the client is built.
     pub max_frame_size: Option<u32>,
-    /// Whether SETTINGS_ENABLE_PUSH (id 2) is sent, always as `0`.
+    /// Whether SETTINGS_ENABLE_PUSH (id 2) is sent, always as `0`. Without it the server may push,
+    /// and every pushed stream is refused.
     pub send_enable_push: bool,
-    /// SETTINGS_NO_RFC7540_PRIORITIES (id 9); `None`: not sent.
+    /// SETTINGS_NO_RFC7540_PRIORITIES (id 9, RFC 9218); `None`: not sent.
     pub no_rfc7540_priorities: Option<bool>,
 }
 
@@ -152,8 +142,7 @@ impl Http2Fingerprint {
             (self.max_header_list_size.is_none(), "6"),
         ]
         .into_iter()
-        .filter(|&(left_out, _)| left_out)
-        .map(|(_, id)| id)
+        .filter_map(|(left_out, id)| left_out.then_some(id))
         .collect::<Vec<_>>()
         .join(",");
         let no_rfc7540_priorities = match self.no_rfc7540_priorities {

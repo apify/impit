@@ -67,11 +67,9 @@ mod tests {
         extensions.into_iter().map(|(typ, _)| typ).collect()
     }
 
-    // TLS 1.3 forbids repeating an extension type, and BoringSSL-based servers (Google, Cloudflare)
-    // reject such a ClientHello with `decode_error` (#575).
-    #[test]
-    fn no_profile_sends_an_extension_type_twice() {
-        let profiles = [
+    /// Every built-in profile, by name.
+    fn profiles() -> Vec<(&'static str, BrowserFingerprint)> {
+        vec![
             ("chrome_100", chrome_100::fingerprint()),
             ("chrome_101", chrome_101::fingerprint()),
             ("chrome_104", chrome_104::fingerprint()),
@@ -97,10 +95,15 @@ mod tests {
             ("okhttp4", okhttp4::fingerprint()),
             ("okhttp5", okhttp5::fingerprint()),
             ("ios_18", ios_18::fingerprint()),
-        ];
+        ]
+    }
 
+    // TLS 1.3 forbids repeating an extension type, and BoringSSL-based servers (Google, Cloudflare)
+    // reject such a ClientHello with `decode_error` (#575).
+    #[test]
+    fn no_profile_sends_an_extension_type_twice() {
         let mut duplicates = Vec::new();
-        for (name, fingerprint) in profiles {
+        for (name, fingerprint) in profiles() {
             let types = client_hello_extension_types(fingerprint);
             assert!(
                 types.contains(&0x0000),
@@ -122,8 +125,7 @@ mod tests {
     // ENABLE_PUSH (2) while adding setting 9 = 1. The values are measured on the real browsers
     // (chrome_116 on Chrome for Testing 116), except chrome_100-110's: only their leaving out 5
     // comes from Chromium's source, and their `2:0` contradicts that source for 100, 101 and 104.
-    // The unmeasured ios_18 and okhttp keep what they sent before: `5:16384` and `6:16384`,
-    // hyper's defaults.
+    // ios_18 and okhttp aren't measured and send hyper's defaults, `5:16384` and `6:16384`.
     #[test]
     fn every_profile_has_the_expected_h2_settings() {
         // (max_frame_size, max_header_list_size,
@@ -131,38 +133,16 @@ mod tests {
         let chrome = (None, Some(262_144), "5", "");
         let firefox = (Some(16_384), None, "6", "");
         let firefox128 = (Some(16_384), None, "2,6", "1");
-        let unchanged = (Some(16_384), Some(16_384), "", "");
-        let profiles = [
-            ("chrome_100", chrome_100::fingerprint(), chrome),
-            ("chrome_101", chrome_101::fingerprint(), chrome),
-            ("chrome_104", chrome_104::fingerprint(), chrome),
-            ("chrome_107", chrome_107::fingerprint(), chrome),
-            ("chrome_110", chrome_110::fingerprint(), chrome),
-            ("chrome_116", chrome_116::fingerprint(), chrome),
-            ("chrome_124", chrome_124::fingerprint(), chrome),
-            ("chrome_125", chrome_125::fingerprint(), chrome),
-            ("chrome_131", chrome_131::fingerprint(), chrome),
-            ("chrome_133", chrome_133::fingerprint(), chrome),
-            ("chrome_136", chrome_136::fingerprint(), chrome),
-            ("chrome_142", chrome_142::fingerprint(), chrome),
-            ("chrome_151", chrome_151::fingerprint(), chrome),
-            ("chrome_155", chrome_155::fingerprint(), chrome),
-            ("chrome_156", chrome_156::fingerprint(), chrome),
-            ("chrome_157", chrome_157::fingerprint(), chrome),
-            ("firefox_128", firefox_128::fingerprint(), firefox128),
-            ("firefox_133", firefox_133::fingerprint(), firefox),
-            ("firefox_135", firefox_135::fingerprint(), firefox),
-            ("firefox_144", firefox_144::fingerprint(), firefox),
-            ("firefox_158", firefox_158::fingerprint(), firefox),
-            ("okhttp3", okhttp3::fingerprint(), unchanged),
-            ("okhttp4", okhttp4::fingerprint(), unchanged),
-            ("okhttp5", okhttp5::fingerprint(), unchanged),
-            ("ios_18", ios_18::fingerprint(), unchanged),
-        ];
+        let hyper_defaults = (Some(16_384), Some(16_384), "", "");
 
         let mut wrong = Vec::new();
-        for (name, fingerprint, settings) in profiles {
-            let (max_frame_size, max_header_list_size, omit, no_rfc7540) = settings;
+        for (name, fingerprint) in profiles() {
+            let (max_frame_size, max_header_list_size, omit, no_rfc7540) = match name {
+                "firefox_128" => firefox128,
+                _ if name.starts_with("chrome_") => chrome,
+                _ if name.starts_with("firefox_") => firefox,
+                _ => hyper_defaults,
+            };
             let http2 = &fingerprint.http2;
             let actual = (
                 http2.max_frame_size,

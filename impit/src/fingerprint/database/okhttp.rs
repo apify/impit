@@ -36,7 +36,7 @@ fn shared_http2_fingerprint() -> Http2Fingerprint {
         initial_stream_window_size: Some(16_777_216),
         // Connection window is also increased to 16 MiB via WINDOW_UPDATE
         initial_connection_window_size: Some(16_777_216),
-        // Not measured: this and `max_frame_size` keep the hyper defaults sent before.
+        // Not measured: this and `max_frame_size` are hyper's defaults.
         max_header_list_size: Some(16_384),
         header_table_size: None,
         max_concurrent_streams: None,
