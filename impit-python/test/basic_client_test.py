@@ -9,6 +9,7 @@ from typing import Literal
 from urllib.parse import urlparse
 
 import pytest
+import trustme
 
 from impit import (
     USE_CLIENT_DEFAULT,
@@ -26,7 +27,7 @@ from impit import (
 )
 
 from .httpbin import get_httpbin_url
-from .servers import echoing_server, set_cookie_server
+from .servers import echoing_server, set_cookie_server, tls_server
 from .setup_proxy import start_proxy_server
 
 
@@ -656,6 +657,17 @@ class TestBasicRequests:
         assert response.text == remote_address
         assert response.status_code == 200
         thread.join()
+
+    def test_verify_ca_bundle(self, browser: Browser, tmp_path: Path) -> None:
+        ca = trustme.CA()
+        ca.cert_pem.write_to_path(tmp_path / 'ca.pem')
+
+        with tls_server(ca) as port:
+            with pytest.raises(HTTPError):
+                Client(browser=browser).get(f'https://127.0.0.1:{port}/')
+
+            response = Client(browser=browser, verify=tmp_path / 'ca.pem').get(f'https://127.0.0.1:{port}/')
+            assert response.text == 'ok'
 
 
 @pytest.mark.parametrize(

@@ -95,6 +95,8 @@ pub enum ImpitError {
     InvalidHeaderValue(String),
     #[error("The internal HTTP library has thrown an error:\n{0}")]
     ReqwestError(String),
+    #[error("The CA certificate is invalid: {0}")]
+    InvalidCaCertificate(String),
 }
 
 impl From<reqwest::Error> for ImpitError {

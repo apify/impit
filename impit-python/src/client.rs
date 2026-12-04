@@ -1,6 +1,6 @@
 use std::{collections::HashMap, time::Duration};
 
-use either::{Either, Right};
+use either::{Either, Left, Right};
 use impit::{
     errors::ImpitError,
     impit::{Impit, ImpitBuilder},
@@ -47,7 +47,7 @@ impl Client {
         http3: Option<bool>,
         proxy: Option<String>,
         timeout: Option<Either<f64, &str>>,
-        verify: Option<bool>,
+        verify: Option<Either<bool, std::path::PathBuf>>,
         default_encoding: Option<String>,
         follow_redirects: Option<bool>,
         max_redirects: Option<u16>,
@@ -84,7 +84,10 @@ impl Client {
         };
 
         let builder = match verify {
-            Some(false) => builder.with_ignore_tls_errors(true),
+            Some(Left(false)) => builder.with_ignore_tls_errors(true),
+            Some(Right(ca_bundle)) => builder
+                .with_ca_certificates(&std::fs::read(ca_bundle)?)
+                .map_err(ImpitPyError)?,
             _ => builder,
         };
 

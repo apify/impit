@@ -52,6 +52,7 @@ dev = [
     "ruff",
     "setuptools",
     "pproxy>=2.7.9",
+    "trustme>=1.2.1",
 ]
 docs = [
     "sphinx>=7.4.7",
