@@ -24,18 +24,18 @@
   },
   "license": "Apache-2.0",
   "devDependencies": {
-    "@napi-rs/cli": "^3.10.12",
+    "@napi-rs/cli": "^3.11.1",
     "@types/express": "^5.0.6",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "express": "^5.3.0",
-    "proxy-chain": "^3.0.1",
+    "proxy-chain": "^3.0.3",
     "socks-server-lib": "^0.0.3",
     "tough-cookie": "^6.1.0",
     "typedoc": "^0.28.20",
     "typedoc-plugin-mdn-links": "^5.1.1",
     "typescript": "^6.0.3",
-    "vite": "^8.3.6",
-    "vitest": "^5.1.0"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "ava": {
     "timeout": "3m"
