@@ -1,4 +1,5 @@
 use either::{Either, Right};
+use indexmap::IndexMap;
 use pyo3::prelude::*;
 
 mod async_client;
@@ -13,7 +14,6 @@ mod response;
 use async_client::AsyncClient;
 use client::Client;
 use request::{RequestBody, USE_CLIENT_DEFAULT_SENTINEL};
-use std::collections::HashMap;
 
 #[pymodule]
 fn impit(_py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -98,7 +98,7 @@ fn impit(_py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {
                 url: String,
                 content: Option<RequestBody>,
                 data: Option<RequestBody>,
-                headers: Option<HashMap<String, String>>,
+                headers: Option<IndexMap<String, String>>,
                 timeout: Option<Either<f64, &str>>,
                 force_http3: Option<bool>,
                 cookie_jar: Option<pyo3::Bound<'_, pyo3::PyAny>>,
@@ -127,7 +127,7 @@ fn impit(_py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {
         url: String,
         content: Option<RequestBody>,
         data: Option<RequestBody>,
-        headers: Option<HashMap<String, String>>,
+        headers: Option<IndexMap<String, String>>,
         timeout: Option<Either<f64, &str>>,
         force_http3: Option<bool>,
         cookie_jar: Option<pyo3::Bound<'_, pyo3::PyAny>>,
