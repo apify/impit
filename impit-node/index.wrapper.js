@@ -26,6 +26,11 @@ class ResponsePatches {
         const buffer = await this.arrayBuffer();
         return this.decodeBuffer(Buffer.from(buffer));
     }
+
+    // Goes through arrayBuffer() so the body is read natively; Fetch decodes JSON as UTF-8.
+    static async json() {
+        return JSON.parse(textDecoder.decode(await this.arrayBuffer()));
+    }
 }
 
 function canonicalizeHeaders(headers) {
@@ -46,6 +51,7 @@ function isRedirectStatus(status) {
 }
 
 const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder();
 
 // Stream chunks may be strings (e.g. a ReadableStream or Node stream that wasn't
 // fed bytes); encode them so they aren't coerced to zero bytes by Uint8Array.set.
@@ -420,12 +426,8 @@ class Impit extends native.Impit {
             configurable: true,
         });
 
-        const nativeJson = originalResponse.json.bind(originalResponse);
         Object.defineProperty(originalResponse, 'json', {
-            value: async function() {
-                bodyConsumed = true;
-                try { return await nativeJson(); } finally { cleanup(); }
-            },
+            value: ResponsePatches.json.bind(originalResponse),
             configurable: true,
         });
 

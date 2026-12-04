@@ -1,6 +1,7 @@
 import express from 'express';
 import { Server } from 'http';
 import { Server as ProxyServer } from 'proxy-chain';
+import { gzipSync } from 'node:zlib';
 
 // "Příliš žluťoučký kůň úpěl ďábelské ódy" encoded in Windows-1250
 const WIN1250_BODY = Buffer.from([0x50, 0xf8, 0xed, 0x6c, 0x69, 0x9a, 0x20, 0x9e, 0x6c, 0x75, 0x9d, 0x6f, 0x75, 0xe8, 0x6b, 0xfd, 0x20, 0x6b, 0xf9, 0xf2, 0x20, 0xfa, 0x70, 0xec, 0x6c, 0x20, 0xef, 0xe1, 0x62, 0x65, 0x6c, 0x73, 0x6b, 0xe9, 0x20, 0xf3, 0x64, 0x79]);
@@ -27,6 +28,15 @@ export const routes = {
     utf8Header: {
         path: '/utf8-header',
         headerValue: 'attachment; filename="naïve.pdf"',
+    },
+    // Large enough that the gzip decoder hands it over in many small pieces.
+    gzipJson: {
+        path: '/gzip-json',
+        bodyJson: { items: Array.from({ length: 2000 }, (_, i) => ({ id: i, title: `Item ${i} ✓`, filler: 'x'.repeat(80) })) },
+    },
+    bomJson: {
+        path: '/bom-json',
+        bodyJson: { name: 'naïve' },
     },
 }
 
@@ -79,6 +89,17 @@ export async function runServer(port: number): Promise<Server> {
             form: form ?? {},
             headers: req.headers,
         });
+    });
+
+    const gzipJsonBody = gzipSync(JSON.stringify(routes.gzipJson.bodyJson));
+    app.get(routes.gzipJson.path, (req, res) => {
+        res.set({ 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' });
+        res.end(gzipJsonBody);
+    });
+
+    app.get(routes.bomJson.path, (req, res) => {
+        res.set('Content-Type', 'application/json');
+        res.end('﻿' + JSON.stringify(routes.bomJson.bodyJson));
     });
 
     app.get(routes.charset.path, (req, res) => {
