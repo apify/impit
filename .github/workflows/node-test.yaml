@@ -89,13 +89,13 @@ jobs:
       - uses: actions/checkout@v7.0.1
 
       - name: Use Node.js 24
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
 
       - name: Install pnpm and dependencies
         if: ${{ !matrix.settings.docker }}
-        uses: apify/actions/pnpm-install@v1.9.0
+        uses: apify/actions/pnpm-install@v1.11.0
         with:
           working-directory: impit-node
 
@@ -128,7 +128,7 @@ jobs:
         run: pnpm config set supportedArchitectures.cpu "ia32"
         shell: bash
       - name: Setup node x86
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         if: matrix.settings.target == 'i686-pc-windows-msvc'
         with:
           node-version: 26
@@ -179,14 +179,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Use Node.js ${{ matrix.node }}
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ matrix.node }}
           architecture: x64
 
       - name: Install pnpm and dependencies
         if: runner.os != 'Windows'
-        uses: apify/actions/pnpm-install@v1.9.0
+        uses: apify/actions/pnpm-install@v1.11.0
         with:
           working-directory: impit-node
 
@@ -229,12 +229,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Use Node.js ${{ matrix.node }}
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ matrix.node }}
 
       - name: Install pnpm and dependencies
-        uses: apify/actions/pnpm-install@v1.9.0
+        uses: apify/actions/pnpm-install@v1.11.0
         with:
           working-directory: impit-node
 
@@ -264,12 +264,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Use Node.js ${{ matrix.node }}
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ matrix.node }}
 
       - name: Install pnpm and dependencies
-        uses: apify/actions/pnpm-install@v1.9.0
+        uses: apify/actions/pnpm-install@v1.11.0
         with:
           working-directory: impit-node
 
@@ -300,7 +300,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Use Node.js ${{ matrix.node }}
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ matrix.node }}
 
@@ -331,7 +331,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Use Node.js ${{ matrix.node }}
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ matrix.node }}
 
