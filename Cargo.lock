@@ -1350,6 +1350,7 @@ dependencies = [
  "futures",
  "h2",
  "impit",
+ "indexmap",
  "psl",
  "pyo3",
  "pyo3-async-runtimes",
@@ -1973,6 +1974,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cd274650b21d4bfc26a0a47587962c1edb425f69287324355cd040c3ea66071c"
 dependencies = [
  "either",
+ "indexmap",
  "libc",
  "once_cell",
  "portable-atomic",

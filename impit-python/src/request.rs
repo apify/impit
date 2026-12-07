@@ -4,6 +4,7 @@ use bytes::Bytes;
 use either::{Either, Left, Right};
 use futures::{stream, Stream};
 use impit::{impit::RedirectBehavior, request::ImpitBody};
+use indexmap::IndexMap;
 use pyo3::{
     exceptions::{PyStopAsyncIteration, PyStopIteration, PyTypeError},
     types::{PyAnyMethods, PyMapping},
@@ -138,7 +139,7 @@ fn to_stream(iterator: PyIterator) -> impl Stream<Item = io::Result<Bytes>> {
 /// Converts the Python request body into an [`ImpitBody`], streaming it if it is an iterator.
 pub(crate) fn to_body(
     data: Option<RequestBody>,
-    headers: &mut Option<HashMap<String, String>>,
+    headers: &mut Option<IndexMap<String, String>>,
 ) -> PyResult<ImpitBody> {
     Ok(match data {
         None => ImpitBody::Empty,

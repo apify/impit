@@ -549,6 +549,19 @@ class TestBasicRequests:
         assert response.status_code == 200
         assert 'Sec-Fetch-User' not in response.json()['headers']
 
+    def test_headers_keep_dict_order(self, browser: Browser) -> None:
+        client_headers = {f'X-Client-{i}': str(i) for i in reversed(range(8))}
+        request_headers = {f'X-Request-{i}': str(i) for i in reversed(range(8))}
+        impit = Client(browser=browser, headers=client_headers)
+
+        with echoing_server() as port:
+            response = impit.post(f'http://localhost:{port}/', content='body', headers=request_headers, timeout=5)
+
+        sent = [line.split(':')[0].lower() for line in response.text.split('\r\n')[1:] if line]
+        for headers in (client_headers, request_headers):
+            names = [name.lower() for name in headers]
+            assert [name for name in sent if name in names] == names
+
     @pytest.mark.skip(reason='Flaky under the CI environment')
     def test_http3_works(self, browser: Browser) -> None:
         impit = Client(browser=browser, http3=True)
