@@ -12,6 +12,9 @@ use crate::cookies::NodeCookieJar;
 
 /// Supported browsers for emulation.
 ///
+/// **Warning:** `chrome100` to `chrome116`, `chrome125`, `firefox128` and the `okhttp` profiles don't offer
+/// post-quantum key exchange. Use them only if you need to emulate these legacy clients.
+///
 /// See {@link ImpitOptions.browser} for more details and usage.
 #[napi(string_enum = "lowercase")]
 pub enum Browser {
@@ -127,9 +130,7 @@ pub struct ImpitOptions<'a> {
 impl From<Browser> for BrowserFingerprint {
   fn from(val: Browser) -> Self {
     match val {
-      Browser::Chrome | Browser::Chrome124 => {
-        impit::fingerprint::database::chrome_124::fingerprint()
-      }
+      Browser::Chrome124 => impit::fingerprint::database::chrome_124::fingerprint(),
       Browser::Chrome100 => impit::fingerprint::database::chrome_100::fingerprint(),
       Browser::Chrome101 => impit::fingerprint::database::chrome_101::fingerprint(),
       Browser::Chrome104 => impit::fingerprint::database::chrome_104::fingerprint(),
@@ -143,14 +144,16 @@ impl From<Browser> for BrowserFingerprint {
       Browser::Chrome151 => impit::fingerprint::database::chrome_151::fingerprint(),
       Browser::Chrome155 => impit::fingerprint::database::chrome_155::fingerprint(),
       Browser::Chrome156 => impit::fingerprint::database::chrome_156::fingerprint(),
-      Browser::Chrome157 => impit::fingerprint::database::chrome_157::fingerprint(),
-      Browser::Firefox | Browser::Firefox128 => {
-        impit::fingerprint::database::firefox_128::fingerprint()
+      Browser::Chrome | Browser::Chrome157 => {
+        impit::fingerprint::database::chrome_157::fingerprint()
       }
+      Browser::Firefox128 => impit::fingerprint::database::firefox_128::fingerprint(),
       Browser::Firefox133 => impit::fingerprint::database::firefox_133::fingerprint(),
       Browser::Firefox135 => impit::fingerprint::database::firefox_135::fingerprint(),
       Browser::Firefox144 => impit::fingerprint::database::firefox_144::fingerprint(),
-      Browser::Firefox158 => impit::fingerprint::database::firefox_158::fingerprint(),
+      Browser::Firefox | Browser::Firefox158 => {
+        impit::fingerprint::database::firefox_158::fingerprint()
+      }
       Browser::OkHttp3 => impit::fingerprint::database::okhttp3::fingerprint(),
       Browser::OkHttp | Browser::OkHttp4 => impit::fingerprint::database::okhttp4::fingerprint(),
       Browser::OkHttp5 => impit::fingerprint::database::okhttp5::fingerprint(),

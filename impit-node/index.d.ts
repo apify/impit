@@ -249,6 +249,9 @@ export declare class ImpitResponse {
 /**
  * Supported browsers for emulation.
  *
+ * **Warning:** `chrome100` to `chrome116`, `chrome125`, `firefox128` and the `okhttp` profiles don't offer
+ * post-quantum key exchange. Use them only if you need to emulate these legacy clients.
+ *
  * See {@link ImpitOptions.browser} for more details and usage.
  */
 export type Browser =  'chrome'|
