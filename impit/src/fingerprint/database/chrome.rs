@@ -347,9 +347,6 @@ pub mod chrome_151 {
 }
 
 /// Chrome 142 fingerprint module
-///
-/// Sends Chrome's two GREASE extensions, an empty one first and a 1-byte one
-/// last, as real Chrome 142 does in every TCP ClientHello.
 pub mod chrome_142 {
     use super::*;
 
@@ -498,9 +495,6 @@ pub mod chrome_142 {
 }
 
 /// Chrome 136 fingerprint module
-///
-/// Sends Chrome's two GREASE extensions, an empty one first and a 1-byte one
-/// last, as real Chrome 136 does in every TCP ClientHello.
 pub mod chrome_136 {
     use super::*;
 
@@ -649,9 +643,6 @@ pub mod chrome_136 {
 }
 
 /// Chrome 133 fingerprint module
-///
-/// Sends Chrome's two GREASE extensions, an empty one first and a 1-byte one
-/// last, as real Chrome 133 does in every TCP ClientHello.
 pub mod chrome_133 {
     use super::*;
 
@@ -794,9 +785,6 @@ pub mod chrome_133 {
 }
 
 /// Chrome 124 fingerprint module
-///
-/// Sends Chrome's two GREASE extensions, an empty one first and a 1-byte one
-/// last, as real Chrome 124 does in every TCP ClientHello.
 pub mod chrome_124 {
     use super::*;
 
@@ -939,9 +927,6 @@ pub mod chrome_124 {
 }
 
 /// Chrome 131 fingerprint module
-///
-/// Sends Chrome's two GREASE extensions, an empty one first and a 1-byte one
-/// last, as real Chrome 131 does in every TCP ClientHello.
 pub mod chrome_131 {
     use super::*;
 
@@ -1392,9 +1377,6 @@ pub mod chrome_116 {
 }
 
 /// Chrome 125 fingerprint module
-///
-/// Sends Chrome's two GREASE extensions, an empty one first and a 1-byte one
-/// last, as real Chrome 125 does in every TCP ClientHello.
 pub mod chrome_125 {
     use super::*;
 
@@ -1682,24 +1664,26 @@ mod tests {
     // Only padding follows the last one (impit's hello here carries no pre_shared_key).
     #[test]
     fn chrome_profiles_send_grease_extensions_first_and_last() {
-        // (profile, sends GREASE ECH)
-        for (name, fp, has_ech) in [
-            ("chrome_157", chrome_157::fingerprint(), true),
-            ("chrome_156", chrome_156::fingerprint(), true),
-            ("chrome_155", chrome_155::fingerprint(), true),
-            ("chrome_151", chrome_151::fingerprint(), true),
-            ("chrome_142", chrome_142::fingerprint(), true),
-            ("chrome_136", chrome_136::fingerprint(), true),
-            ("chrome_133", chrome_133::fingerprint(), true),
-            ("chrome_131", chrome_131::fingerprint(), true),
-            ("chrome_125", chrome_125::fingerprint(), true),
-            ("chrome_124", chrome_124::fingerprint(), true),
-            ("chrome_116", chrome_116::fingerprint(), false),
-            ("chrome_110", chrome_110::fingerprint(), false),
-            ("chrome_107", chrome_107::fingerprint(), false),
-            ("chrome_104", chrome_104::fingerprint(), false),
-            ("chrome_101", chrome_101::fingerprint(), false),
-            ("chrome_100", chrome_100::fingerprint(), false),
+        const ECH_GREASE: [u16; 2] = [0xfe0d, 0xaaaa];
+        const GREASE_PADDING: [u16; 2] = [0xaaaa, 0x0015];
+        // (profile, last two extension types)
+        for (name, fp, tail) in [
+            ("chrome_157", chrome_157::fingerprint(), ECH_GREASE),
+            ("chrome_156", chrome_156::fingerprint(), ECH_GREASE),
+            ("chrome_155", chrome_155::fingerprint(), ECH_GREASE),
+            ("chrome_151", chrome_151::fingerprint(), ECH_GREASE),
+            ("chrome_142", chrome_142::fingerprint(), ECH_GREASE),
+            ("chrome_136", chrome_136::fingerprint(), ECH_GREASE),
+            ("chrome_133", chrome_133::fingerprint(), ECH_GREASE),
+            ("chrome_131", chrome_131::fingerprint(), ECH_GREASE),
+            ("chrome_125", chrome_125::fingerprint(), ECH_GREASE),
+            ("chrome_124", chrome_124::fingerprint(), ECH_GREASE),
+            ("chrome_116", chrome_116::fingerprint(), GREASE_PADDING),
+            ("chrome_110", chrome_110::fingerprint(), GREASE_PADDING),
+            ("chrome_107", chrome_107::fingerprint(), GREASE_PADDING),
+            ("chrome_104", chrome_104::fingerprint(), GREASE_PADDING),
+            ("chrome_101", chrome_101::fingerprint(), GREASE_PADDING),
+            ("chrome_100", chrome_100::fingerprint(), GREASE_PADDING),
         ] {
             let (_, _, exts) = client_hello(fp);
             assert_eq!(exts[0], (0xbaba, vec![]), "{name}: first extension");
@@ -1708,20 +1692,13 @@ mod tests {
                 2,
                 "{name}: two GREASE extensions"
             );
-            let last = exts
-                .iter()
-                .position(|(t, _)| *t == 0xaaaa)
-                .unwrap_or_else(|| panic!("{name}: no 0xaaaa"));
-            assert_eq!(exts[last].1, vec![0], "{name}: 0xaaaa body");
-            assert!(
-                exts[last + 1..].iter().all(|(t, _)| *t == 0x0015),
-                "{name}: only padding after 0xaaaa"
+            assert!(exts.contains(&(0xaaaa, vec![0])), "{name}: 0xaaaa body");
+            let types: Vec<u16> = exts.iter().map(|(t, _)| *t).collect();
+            assert_eq!(
+                types[types.len() - 2..],
+                tail,
+                "{name}: last two extensions"
             );
-            let ech = exts.iter().position(|(t, _)| *t == 0xfe0d);
-            assert_eq!(ech.is_some(), has_ech, "{name}: ECH");
-            if let Some(ech) = ech {
-                assert!(ech < last, "{name}: ECH before 0xaaaa");
-            }
         }
     }
 }
