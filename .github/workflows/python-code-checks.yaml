@@ -34,7 +34,7 @@ jobs:
         working-directory: impit-python
 
       - name: Install Python dependencies
-        run: uv sync --all-extras --frozen
+        run: uv sync --all-extras --frozen --no-install-project
         working-directory: impit-python
 
       - name: Run lint check
@@ -67,7 +67,7 @@ jobs:
         working-directory: impit-python
 
       - name: Install Python dependencies
-        run: uv sync --all-extras --frozen
+        run: uv sync --all-extras --frozen --no-install-project
         working-directory: impit-python
 
       - name: Run type check
