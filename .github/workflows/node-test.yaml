@@ -95,7 +95,7 @@ jobs:
 
       - name: Install pnpm and dependencies
         if: ${{ !matrix.settings.docker }}
-        uses: apify/actions/pnpm-install@v1.11.0
+        uses: apify/actions/pnpm-install@v1.13.0
         with:
           working-directory: impit-node
 
@@ -186,7 +186,7 @@ jobs:
 
       - name: Install pnpm and dependencies
         if: runner.os != 'Windows'
-        uses: apify/actions/pnpm-install@v1.11.0
+        uses: apify/actions/pnpm-install@v1.13.0
         with:
           working-directory: impit-node
 
@@ -234,7 +234,7 @@ jobs:
           node-version: ${{ matrix.node }}
 
       - name: Install pnpm and dependencies
-        uses: apify/actions/pnpm-install@v1.11.0
+        uses: apify/actions/pnpm-install@v1.13.0
         with:
           working-directory: impit-node
 
@@ -269,7 +269,7 @@ jobs:
           node-version: ${{ matrix.node }}
 
       - name: Install pnpm and dependencies
-        uses: apify/actions/pnpm-install@v1.11.0
+        uses: apify/actions/pnpm-install@v1.13.0
         with:
           working-directory: impit-node
 
