@@ -1,8 +1,10 @@
+import gzip
 import json
 import socket
 import threading
 import time
-from collections.abc import Iterator
+import zlib
+from collections.abc import Callable, Iterator
 from http.cookiejar import Cookie, CookieJar, MozillaCookieJar
 from pathlib import Path
 from typing import Literal
@@ -26,7 +28,7 @@ from impit import (
 )
 
 from .httpbin import get_httpbin_url
-from .servers import echoing_server, set_cookie_server
+from .servers import compressed_server, echoing_server, set_cookie_server
 from .setup_proxy import start_proxy_server
 
 
@@ -1064,3 +1066,44 @@ class TestTimeoutBehaviour:
         impit = Client(timeout=None)
         with pytest.raises((TimeoutException, ConnectTimeout, ReadTimeout)):
             impit.get(f'http://127.0.0.1:{port_holder[0]}/', timeout=0.1)
+
+
+@pytest.mark.parametrize('browser', ['chrome', 'firefox', None])
+@pytest.mark.parametrize(
+    ('content_encoding', 'compress'),
+    [('gzip', gzip.compress), ('deflate', zlib.compress)],
+)
+class TestDecompression:
+    body = b'impit ' * 1000
+
+    def test_decompresses_by_default(
+        self, browser: Browser, content_encoding: str, compress: Callable[[bytes], bytes]
+    ) -> None:
+        with compressed_server(compress(self.body), content_encoding) as port:
+            response = Client(browser=browser).get(f'http://127.0.0.1:{port}/')
+
+        assert response.content == self.body
+
+    def test_decompress_false_returns_raw_body(
+        self, browser: Browser, content_encoding: str, compress: Callable[[bytes], bytes]
+    ) -> None:
+        compressed = compress(self.body)
+
+        with compressed_server(compressed, content_encoding) as port:
+            response = Client(browser=browser, decompress=False).get(f'http://127.0.0.1:{port}/')
+
+        assert response.content == compressed
+        assert response.headers['content-encoding'] == content_encoding
+        assert int(response.headers['content-length']) == len(compressed)
+
+    def test_decompress_false_streams_raw_body(
+        self, browser: Browser, content_encoding: str, compress: Callable[[bytes], bytes]
+    ) -> None:
+        compressed = compress(self.body)
+
+        with (
+            compressed_server(compressed, content_encoding) as port,
+            Client(browser=browser, decompress=False) as impit,
+            impit.stream('GET', f'http://127.0.0.1:{port}/') as response,
+        ):
+            assert b''.join(response.iter_bytes()) == compressed

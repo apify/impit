@@ -41,7 +41,7 @@ impl Client {
     }
 
     #[new]
-    #[pyo3(signature = (browser=None, http3=None, proxy=None, timeout=Some(Right(USE_CLIENT_DEFAULT_SENTINEL)), verify=None, default_encoding=None, follow_redirects=None, max_redirects=Some(20), cookie_jar=None, cookies=None, headers=None, local_address=None))]
+    #[pyo3(signature = (browser=None, http3=None, proxy=None, timeout=Some(Right(USE_CLIENT_DEFAULT_SENTINEL)), verify=None, default_encoding=None, follow_redirects=None, max_redirects=Some(20), cookie_jar=None, cookies=None, headers=None, local_address=None, decompress=true))]
     pub fn new(
         py: Python<'_>,
         browser: Option<String>,
@@ -56,8 +56,9 @@ impl Client {
         cookies: Option<crate::Bound<'_, crate::PyAny>>,
         headers: Option<IndexMap<String, String>>,
         local_address: Option<String>,
+        decompress: bool,
     ) -> PyResult<Self> {
-        let builder = ImpitBuilder::default();
+        let builder = ImpitBuilder::default().with_decompression(decompress);
 
         let builder = match browser {
             Some(browser) => {

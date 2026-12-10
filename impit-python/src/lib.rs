@@ -107,7 +107,7 @@ fn impit(_py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {
                 max_redirects: Option<u16>,
                 proxy: Option<String>,
             ) -> PyResult<response::ImpitPyResponse> {
-                let client = Client::new(_py, None, None, proxy, Some(Right(USE_CLIENT_DEFAULT_SENTINEL)), None, None, follow_redirects, max_redirects, cookie_jar, cookies, None, None);
+                let client = Client::new(_py, None, None, proxy, Some(Right(USE_CLIENT_DEFAULT_SENTINEL)), None, None, follow_redirects, max_redirects, cookie_jar, cookies, None, None, true);
 
                 Ok(client?.$name(_py, url, content, data, headers, timeout, force_http3, None, None)?)
             }
@@ -150,6 +150,7 @@ fn impit(_py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {
             cookies,
             None,
             None,
+            true,
         );
 
         client?.stream(
