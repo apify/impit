@@ -190,8 +190,7 @@ pub mod chrome_155 {
 /// profile leaves it out.
 ///
 /// Relative to the chrome_142 profile, Chrome 151 leads its signature_algorithms
-/// list with the three ML-DSA codepoints, and this profile also sends the GREASE
-/// extensions above.
+/// list with the three ML-DSA codepoints.
 pub mod chrome_151 {
     use super::*;
 
@@ -438,7 +437,8 @@ pub mod chrome_142 {
                     ExtensionType::ApplicationSettings,
                 ],
             )
-            .with_new_alps_codepoint(true),
+            .with_new_alps_codepoint(true)
+            .with_grease_first_and_last(true),
             // ECH configuration (GREASE mode)
             Some(EchConfig::new(
                 EchMode::Grease {
@@ -585,7 +585,8 @@ pub mod chrome_136 {
                     ExtensionType::ApplicationSettings,
                 ],
             )
-            .with_new_alps_codepoint(true),
+            .with_new_alps_codepoint(true)
+            .with_grease_first_and_last(true),
             // ECH configuration (GREASE mode)
             Some(EchConfig::new(
                 EchMode::Grease {
@@ -726,7 +727,8 @@ pub mod chrome_133 {
                     ExtensionType::CompressCertificate,
                     ExtensionType::ApplicationSettings,
                 ],
-            ),
+            )
+            .with_grease_first_and_last(true),
             // ECH configuration (GREASE mode)
             Some(EchConfig::new(
                 EchMode::Grease {
@@ -867,7 +869,8 @@ pub mod chrome_124 {
                     ExtensionType::CompressCertificate,
                     ExtensionType::ApplicationSettings,
                 ],
-            ),
+            )
+            .with_grease_first_and_last(true),
             // ECH configuration (GREASE mode)
             Some(EchConfig::new(
                 EchMode::Grease {
@@ -1011,7 +1014,8 @@ pub mod chrome_131 {
                     ExtensionType::CompressCertificate,
                     ExtensionType::ApplicationSettings,
                 ],
-            ),
+            )
+            .with_grease_first_and_last(true),
             // ECH configuration (GREASE mode)
             Some(EchConfig::new(
                 EchMode::Grease {
@@ -1068,6 +1072,11 @@ pub mod chrome_131 {
 }
 
 /// Chrome 100 fingerprint module
+///
+/// Its TLS fingerprint, which chrome_101 to chrome_116 reuse, sends Chrome's two
+/// GREASE extensions: an empty one first and a 1-byte one last, then padding.
+/// This follows real Chrome 116, where it was measured, and BoringSSL, which
+/// already placed them this way before Chrome 100.
 pub mod chrome_100 {
     use super::*;
 
@@ -1134,7 +1143,6 @@ pub mod chrome_100 {
                 false,
                 None,
                 vec![
-                    ExtensionType::Grease,
                     ExtensionType::ServerName,
                     ExtensionType::ExtendedMasterSecret,
                     ExtensionType::RenegotiationInfo,
@@ -1150,12 +1158,10 @@ pub mod chrome_100 {
                     ExtensionType::SupportedVersions,
                     ExtensionType::CompressCertificate,
                     ExtensionType::ApplicationSettings,
-                    // No trailing GREASE: rustls has one GREASE extension type, and repeating it
-                    // makes BoringSSL servers reject the ClientHello (#575).
-                    ExtensionType::Padding,
                 ],
             )
-            .with_padding(true), // Chrome 100 uses padding extension
+            .with_padding(true) // Chrome 100 uses padding extension
+            .with_grease_first_and_last(true),
             // No ECH in Chrome 100
             None,
             // ALPN protocols
@@ -1457,7 +1463,8 @@ pub mod chrome_125 {
                     ExtensionType::CompressCertificate,
                     ExtensionType::ApplicationSettings,
                 ],
-            ),
+            )
+            .with_grease_first_and_last(true),
             // ECH configuration (GREASE mode)
             Some(EchConfig::new(
                 EchMode::Grease {
@@ -1653,23 +1660,44 @@ mod tests {
         }
     }
 
-    // Chrome's two GREASE extensions: an empty one first and a 1-byte one last. impit's hello carries GREASE ECH and
-    // no pre_shared_key, so last also means after ECH.
+    // Chrome's two GREASE extensions: an empty one first and a 1-byte one last, after ECH when the profile sends it.
+    // Only padding follows the last one (impit's hello here carries no pre_shared_key).
     #[test]
     fn chrome_profiles_send_grease_extensions_first_and_last() {
-        for (name, fp) in [
-            ("chrome_157", chrome_157::fingerprint()),
-            ("chrome_156", chrome_156::fingerprint()),
-            ("chrome_155", chrome_155::fingerprint()),
-            ("chrome_151", chrome_151::fingerprint()),
+        const ECH_GREASE: [u16; 2] = [0xfe0d, 0xaaaa];
+        const GREASE_PADDING: [u16; 2] = [0xaaaa, 0x0015];
+        // (profile, last two extension types)
+        for (name, fp, tail) in [
+            ("chrome_157", chrome_157::fingerprint(), ECH_GREASE),
+            ("chrome_156", chrome_156::fingerprint(), ECH_GREASE),
+            ("chrome_155", chrome_155::fingerprint(), ECH_GREASE),
+            ("chrome_151", chrome_151::fingerprint(), ECH_GREASE),
+            ("chrome_142", chrome_142::fingerprint(), ECH_GREASE),
+            ("chrome_136", chrome_136::fingerprint(), ECH_GREASE),
+            ("chrome_133", chrome_133::fingerprint(), ECH_GREASE),
+            ("chrome_131", chrome_131::fingerprint(), ECH_GREASE),
+            ("chrome_125", chrome_125::fingerprint(), ECH_GREASE),
+            ("chrome_124", chrome_124::fingerprint(), ECH_GREASE),
+            ("chrome_116", chrome_116::fingerprint(), GREASE_PADDING),
+            ("chrome_110", chrome_110::fingerprint(), GREASE_PADDING),
+            ("chrome_107", chrome_107::fingerprint(), GREASE_PADDING),
+            ("chrome_104", chrome_104::fingerprint(), GREASE_PADDING),
+            ("chrome_101", chrome_101::fingerprint(), GREASE_PADDING),
+            ("chrome_100", chrome_100::fingerprint(), GREASE_PADDING),
         ] {
             let (_, _, exts) = client_hello(fp);
-            assert!(exts.iter().any(|(t, _)| *t == 0xfe0d), "{name}: no ECH");
             assert_eq!(exts[0], (0xbaba, vec![]), "{name}: first extension");
             assert_eq!(
-                *exts.last().unwrap(),
-                (0xaaaa, vec![0]),
-                "{name}: last extension"
+                exts.iter().filter(|(t, _)| is_grease(*t)).count(),
+                2,
+                "{name}: two GREASE extensions"
+            );
+            assert!(exts.contains(&(0xaaaa, vec![0])), "{name}: 0xaaaa body");
+            let types: Vec<u16> = exts.iter().map(|(t, _)| *t).collect();
+            assert_eq!(
+                types[types.len() - 2..],
+                tail,
+                "{name}: last two extensions"
             );
         }
     }
