@@ -31,7 +31,7 @@ mod tests {
         builder.with_tls_fingerprint(fingerprint.tls);
         let server_name = rustls::pki_types::ServerName::try_from("example.com").unwrap();
         let mut conn =
-            rustls::ClientConnection::new(Arc::new(builder.build()), server_name).unwrap();
+            rustls::ClientConnection::new(Arc::new(builder.build().unwrap()), server_name).unwrap();
         let mut record = Vec::new();
         conn.write_tls(&mut record).unwrap();
 

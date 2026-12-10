@@ -311,6 +311,15 @@ export interface ImpitOptions {
    */
   ignoreTlsErrors?: boolean
   /**
+   * Additional CA certificates to trust, in PEM format.
+   *
+   * Unlike the `ca` option of Node's `tls` module, these are trusted in addition to the default root certificates.
+   * This is useful e.g. with TLS-intercepting proxies that sign the server certificates with their own CA.
+   *
+   * @default `undefined`
+   */
+  ca?: string | Buffer | Array<string | Buffer>
+  /**
    * Whether to fallback to a vanilla user-agent if the emulated browser
    * is not supported by the target website.
    *

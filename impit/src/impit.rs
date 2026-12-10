@@ -10,6 +10,7 @@ use reqwest::{
     },
     Method, Response, StatusCode, Version,
 };
+use rustls::pki_types::{pem::PemObject, CertificateDer};
 use std::{
     fmt::Debug,
     net::IpAddr,
@@ -97,6 +98,7 @@ pub enum RedirectBehavior {
 pub struct ImpitBuilder<CookieStoreImpl: CookieStore + 'static> {
     fingerprint: Option<BrowserFingerprint>,
     ignore_tls_errors: bool,
+    ca_certificates: Vec<CertificateDer<'static>>,
     vanilla_fallback: bool,
     proxy_url: String,
     request_timeout: Duration,
@@ -112,6 +114,7 @@ impl<CookieStoreImpl: CookieStore + 'static> Clone for ImpitBuilder<CookieStoreI
         ImpitBuilder {
             fingerprint: self.fingerprint.clone(),
             ignore_tls_errors: self.ignore_tls_errors,
+            ca_certificates: self.ca_certificates.clone(),
             vanilla_fallback: self.vanilla_fallback,
             proxy_url: self.proxy_url.clone(),
             request_timeout: self.request_timeout,
@@ -129,6 +132,7 @@ impl<CookieStoreImpl: CookieStore + 'static> Default for ImpitBuilder<CookieStor
         ImpitBuilder {
             fingerprint: None,
             ignore_tls_errors: false,
+            ca_certificates: Vec::new(),
             vanilla_fallback: false,
             proxy_url: String::new(),
             request_timeout: Duration::from_secs(30),
@@ -157,6 +161,24 @@ impl<CookieStoreImpl: CookieStore + 'static> ImpitBuilder<CookieStoreImpl> {
     pub fn with_ignore_tls_errors(mut self, ignore_tls_errors: bool) -> Self {
         self.ignore_tls_errors = ignore_tls_errors;
         self
+    }
+
+    /// Trusts the CA certificates from a PEM bundle in addition to the default root certificates.
+    ///
+    /// This is useful e.g. with TLS-intercepting proxies that sign the server certificates with their own CA.
+    pub fn with_ca_certificates(mut self, pem: &[u8]) -> Result<Self, ImpitError> {
+        let ca_certificates = CertificateDer::pem_slice_iter(pem)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| ImpitError::InvalidCaCertificate(e.to_string()))?;
+
+        if ca_certificates.is_empty() {
+            return Err(ImpitError::InvalidCaCertificate(
+                "no PEM certificates found".to_string(),
+            ));
+        }
+
+        self.ca_certificates = ca_certificates;
+        Ok(self)
     }
 
     /// If set to `true`, the client will retry the request without impersonation
@@ -307,8 +329,11 @@ impl<CookieStoreImpl: CookieStore + 'static> Impit<CookieStoreImpl> {
         }
 
         tls_config_builder.with_ignore_tls_errors(config.ignore_tls_errors);
+        tls_config_builder.with_ca_certificates(config.ca_certificates.clone());
 
-        let tls_config = tls_config_builder.build();
+        let tls_config = tls_config_builder
+            .build()
+            .map_err(|e| ImpitError::InvalidCaCertificate(e.to_string()))?;
 
         client = client
             .danger_accept_invalid_certs(config.ignore_tls_errors)
