@@ -57,7 +57,7 @@ jobs:
           node-version: 26
 
       - name: Install pnpm and dependencies
-        uses: apify/actions/pnpm-install@v1.11.0
+        uses: apify/actions/pnpm-install@v1.13.0
         with:
           working-directory: impit-node
 
