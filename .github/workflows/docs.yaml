@@ -20,7 +20,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
       - name: Configure cache
         uses: Swatinem/rust-cache@v2.9.3
       - name: Clean docs folder
@@ -44,7 +46,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
       - name: Configure cache
         uses: Swatinem/rust-cache@v2.9.3
       - name: Use Node.js

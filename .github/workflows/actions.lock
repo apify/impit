@@ -20,7 +20,7 @@ workflows:
         - 'actions/upload-pages-artifact@v5.0.0'
         - 'apify/actions@v1.11.0'
         - 'astral-sh/setup-uv@v10.4.2'
-        - 'dtolnay/rust-toolchain@stable'
+        - 'dtolnay/rust-toolchain@master'
         - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/factory_review.yaml':
         - 'apify/actions@v1.11.0'
@@ -42,7 +42,7 @@ workflows:
         - 'actions/setup-node@v7.2.0'
         - 'actions/upload-artifact@v7.0.2'
         - 'apify/actions@v1.11.0'
-        - 'dtolnay/rust-toolchain@stable'
+        - 'dtolnay/rust-toolchain@master'
         - 'goto-bus-stop/setup-zig@v2.2.1'
         - 'maus007/docker-run-action-fork@main'
     '.github/workflows/python-code-checks.yaml':
@@ -175,9 +175,9 @@ dependencies:
         commit: 'sha1-36300bab3f61b84e19f32b6bd26b7897f3c7e951'
         owner_id: 115962839
         repo_id: 846733598
-    'dtolnay/rust-toolchain@stable':
-        ref: 'stable'
-        commit: 'sha1-39008827e6b4319a349e9a42dfc90579dd25f1ca'
+    'dtolnay/rust-toolchain@master':
+        ref: 'master'
+        commit: 'sha1-d915a31d3cb64096b97269d1c7dd6373c82e7d31'
         owner_id: 1940490
         repo_id: 260749683
     'goto-bus-stop/setup-zig@v2.2.1':
