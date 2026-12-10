@@ -100,7 +100,7 @@ jobs:
           working-directory: impit-node
 
       - name: Install
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
         if: ${{ !matrix.settings.docker }}
         with:
           toolchain: stable
