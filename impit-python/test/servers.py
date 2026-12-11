@@ -56,6 +56,34 @@ def echoing_server(body_started: threading.Event | None = None) -> Iterator[int]
 
 
 @contextlib.contextmanager
+def compressed_server(body: bytes, content_encoding: str) -> Iterator[int]:
+    """Answer every GET with `body` and the given `Content-Encoding` over plain HTTP, and yield the port to call.
+
+    `body` is sent as is, so it must already be compressed with `content_encoding`.
+    """
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.send_header('Content-Encoding', content_encoding)
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_: object) -> None:
+            pass
+
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield server.server_address[1]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@contextlib.contextmanager
 def set_cookie_server(cookies: list[str]) -> Iterator[int]:
     """Answer every request with the given `Set-Cookie` headers over plain HTTP, and yield the port to call."""
 

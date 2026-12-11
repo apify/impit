@@ -471,6 +471,16 @@ class Client:
 
                 Useful for testing purposes or when you want to bind the client to a specific network interface.
                 Can be an IP address in the format `xxx.xxx.xxx.xxx` (for IPv4) or `ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff` (for IPv6).
+            decompress:
+
+                If set to `False`, response bodies are not decompressed according to their `Content-Encoding` header.
+
+                The body is returned exactly as the server sent it, so its length matches the `Content-Length` header
+                and byte offsets match `Range` requests. Useful for resuming downloads or verifying checksums.
+
+                This does not change the `Accept-Encoding` header sent with the requests.
+
+                `True` by default.
         """
 
     def __enter__(self) -> Client:
@@ -494,6 +504,7 @@ class Client:
         cookies: Cookies | None = None,
         headers: dict[str, str] | None = None,
         local_address: str | None = None,
+        decompress: bool = True,
     ) -> None:
         """Initialize a synchronous HTTP client.
 
@@ -513,6 +524,8 @@ class Client:
                 headers and are overridden by per-request headers. Matching is case-insensitive. To remove an impersonated header, pass an empty string as the value.
             local_address: Local address to bind the client to. Useful for testing purposes or when you want to bind the client to a specific network interface.
                 Can be an IP address in the format "xxx.xxx.xxx.xxx" (for IPv4) or "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff" (for IPv6).
+            decompress: Decompress response bodies according to their `Content-Encoding` header (default: True).
+                If False, bodies are returned as sent by the server. Does not change the `Accept-Encoding` request header.
         """
 
     def get(
@@ -853,6 +866,16 @@ class AsyncClient:
 
                 Useful for testing purposes or when you want to bind the client to a specific network interface.
                 Can be an IP address in the format `xxx.xxx.xxx.xxx` (for IPv4) or `ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff` (for IPv6).
+            decompress:
+
+                If set to `False`, response bodies are not decompressed according to their `Content-Encoding` header.
+
+                The body is returned exactly as the server sent it, so its length matches the `Content-Length` header
+                and byte offsets match `Range` requests. Useful for resuming downloads or verifying checksums.
+
+                This does not change the `Accept-Encoding` header sent with the requests.
+
+                `True` by default.
         """
 
     async def __aenter__(self) -> AsyncClient:
@@ -875,6 +898,7 @@ class AsyncClient:
         cookies: Cookies | None = None,
         headers: dict[str, str] | None = None,
         local_address: str | None = None,
+        decompress: bool = True,
     ) -> None:
         """Initialize an asynchronous HTTP client.
 
@@ -894,6 +918,8 @@ class AsyncClient:
                 headers and are overridden by per-request headers. Matching is case-insensitive. To remove an impersonated header, pass an empty string as the value.
             local_address: Local address to bind the client to. Useful for testing purposes or when you want to bind the client to a specific network interface.
                 Can be an IP address in the format "xxx.xxx.xxx.xxx" (for IPv4) or "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff" (for IPv6).
+            decompress: Decompress response bodies according to their `Content-Encoding` header (default: True).
+                If False, bodies are returned as sent by the server. Does not change the `Accept-Encoding` request header.
         """
 
     async def get(
