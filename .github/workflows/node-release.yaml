@@ -40,11 +40,9 @@ jobs:
             deployment: false
         permissions:
           contents: read
-          id-token: write # Required for OIDC
+          id-token: write # Required for OIDC (npm and the app token)
         steps:
           - uses: actions/checkout@v7.0.1
-            with:
-              token: ${{ secrets.APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN }}
 
           - name: Setup node
             uses: actions/setup-node@v7.2.0
@@ -53,7 +51,7 @@ jobs:
               registry-url: 'https://registry.npmjs.org'
 
           - name: Install pnpm and dependencies
-            uses: apify/actions/pnpm-install@v1.13.0
+            uses: apify/actions/pnpm-install@v1.15.0
             with:
               working-directory: impit-node
 
@@ -79,6 +77,15 @@ jobs:
               pnpm version --no-git-tag-version ${{ steps.get-new-version.outputs.TARGET_VERSION }}
               pnpm copy-version
 
+          # Before the publish, so a token failure doesn't leave an untagged version on npm.
+          - name: Get Open Source Release Bot token
+            id: app-token
+            uses: apify/actions/get-github-app-token@v1.15.0
+            with:
+              app: apify-open-source-release-bot
+              permissions: |
+                contents: write
+
           - name: Publish to npm
             run: pnpm publish --no-git-checks --provenance
 
@@ -92,16 +99,16 @@ jobs:
 
           - name: Commit changes
             id: commit
-            uses: apify/actions/signed-commit@v1.13.0
+            uses: apify/actions/signed-commit@v1.15.0
             with:
                 message: "chore(js-release): Update package version [skip ci]"
                 pull: '--rebase --autostash'
-                github-token: ${{ secrets.APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN }}
+                github-token: ${{ steps.app-token.outputs.token }}
 
           - name: Create version tag
             working-directory: .
             env:
-              GH_TOKEN: ${{ secrets.APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN }}
+              GH_TOKEN: ${{ steps.app-token.outputs.token }}
               TAG_NAME: "js-${{ steps.get-new-version.outputs.TARGET_VERSION }}"
               COMMIT_SHA: ${{ steps.commit.outputs.commit_long_sha }}
             run: |
@@ -118,11 +125,11 @@ jobs:
         deployment: false
       permissions:
         contents: write # Required to create the GitHub release
+        id-token: write # Required to get the app token
       steps:
         - name: Checkout
           uses: actions/checkout@v7.0.1
           with:
-            token: ${{ secrets.APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN }}
             fetch-depth: 0
             ref: master
 
@@ -136,14 +143,22 @@ jobs:
             OUTPUT: impit-node/CHANGELOG.md
             GITHUB_REPO: ${{ github.repository }}
 
+        - name: Get Open Source Release Bot token
+          id: app-token
+          uses: apify/actions/get-github-app-token@v1.15.0
+          with:
+            app: apify-open-source-release-bot
+            permissions: |
+              contents: write
+
         - name: Commit new changelog
           id: commit_changelog
-          uses: apify/actions/signed-commit@v1.13.0
+          uses: apify/actions/signed-commit@v1.15.0
           with:
             message: "docs: update changelog [skip ci]"
             add: impit-node/CHANGELOG.md
             pull: '--rebase --autostash'
-            github-token: ${{ secrets.APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN }}
+            github-token: ${{ steps.app-token.outputs.token }}
 
         - name: Generate release notes
           uses: orhun/git-cliff-action@v4.9.1
