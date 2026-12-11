@@ -1,0 +1,43 @@
+# Which workflows may get GitHub App tokens for this repository through apify/actions/get-github-app-token.
+# Read from the default branch by https://github.com/apify/github-app-oidc-server, see its README for the format.
+# apify-open-source-release-bot has no organization permissions, but every rule still lists explicit `permissions`.
+version: 1
+apps:
+  apify-open-source-release-bot:
+    # impit-node release: commits the version bump and the changelog to master (signed, through the API)
+    # and creates the js-* tag.
+    - workflow: .github/workflows/node-release.yaml
+      refs:
+        - refs/heads/master
+      environments:
+        - npm
+      events:
+        - workflow_dispatch
+      permissions:
+        contents: write
+
+    # impit-python release: commits the version bump and the changelog to master (signed, through the API)
+    # and creates the py-* tag.
+    - workflow: .github/workflows/python-release.yaml
+      refs:
+        - refs/heads/master
+      environments:
+        - pypi
+      events:
+        - workflow_dispatch
+      permissions:
+        contents: write
+
+    # Pushes the refreshed benchmark table to the benchmarks/comparison-refresh branch and opens a pull request.
+    # The job that gets the token is skipped on pull requests.
+    - workflow: .github/workflows/comparison-benchmark.yaml
+      refs:
+        - refs/heads/master
+      environments:
+        - npm
+      events:
+        - schedule
+        - workflow_dispatch
+      permissions:
+        contents: write
+        pull_requests: write

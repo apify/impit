@@ -88,16 +88,29 @@ jobs:
     needs: benchmark
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    # Only for the service account token, this job publishes nothing to npm.
+    # Only for the app token: the token policy requires this environment, which is
+    # limited to master. This job publishes nothing to npm.
     environment:
       name: npm
       deployment: false
+    permissions:
+      contents: read
+      id-token: write # Required to get the app token.
     steps:
+      - name: Get Open Source Release Bot token
+        id: app-token
+        uses: apify/actions/get-github-app-token@v1.15.0
+        with:
+          app: apify-open-source-release-bot
+          permissions: |
+            contents: write
+            pull_requests: write
+
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
           ref: master
-          token: ${{ secrets.APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Download the rewritten README
         uses: actions/download-artifact@v8.0.2
@@ -106,7 +119,7 @@ jobs:
 
       - name: Open a pull request
         env:
-          GH_TOKEN: ${{ secrets.APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           # Without this, an artifact that unpacked somewhere unexpected would
           # look exactly like "the numbers did not move".
