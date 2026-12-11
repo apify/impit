@@ -130,8 +130,8 @@ jobs:
             exit 0
           fi
 
-          git config user.name 'apify-service-account'
-          git config user.email 'apify-service-account@users.noreply.github.com'
+          git config user.name 'apify-open-source-release-bot[bot]'
+          git config user.email '366924566+apify-open-source-release-bot[bot]@users.noreply.github.com'
           git checkout -B "$BRANCH"
           git commit -m 'docs: refresh the client comparison benchmark' -- README.md
           git push --force origin "$BRANCH"
