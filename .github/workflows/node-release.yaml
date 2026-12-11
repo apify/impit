@@ -77,6 +77,15 @@ jobs:
               pnpm version --no-git-tag-version ${{ steps.get-new-version.outputs.TARGET_VERSION }}
               pnpm copy-version
 
+          # Before the publish, so a token failure doesn't leave an untagged version on npm.
+          - name: Get Open Source Release Bot token
+            id: app-token
+            uses: apify/actions/get-github-app-token@v1.15.0
+            with:
+              app: apify-open-source-release-bot
+              permissions: |
+                contents: write
+
           - name: Publish to npm
             run: pnpm publish --no-git-checks --provenance
 
@@ -87,14 +96,6 @@ jobs:
                 [ $i -lt 5 ] && echo "Attempt $i failed (lockfile out of sync, likely registry propagation lag), waiting 30s before retry..." && sleep 30
               done
               exit 1
-
-          - name: Get Open Source Release Bot token
-            id: app-token
-            uses: apify/actions/get-github-app-token@v1.15.0
-            with:
-              app: apify-open-source-release-bot
-              permissions: |
-                contents: write
 
           - name: Commit changes
             id: commit
