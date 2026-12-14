@@ -61,6 +61,16 @@ pub struct ImpitOptions<'a> {
   ///
   /// @default `undefined` (no browser emulation)
   pub browser: Option<Browser>,
+  /// Whether to send the HTTP headers of the emulated browser (set via the {@link ImpitOptions.browser} option).
+  ///
+  /// With `false`, Impit still emulates the browser's TLS and HTTP/2 fingerprint, but sends the headers
+  /// set via {@link ImpitOptions.headers} and {@link RequestInit.headers} instead, in the order given,
+  /// e.g. to send the headers of a `fetch()` call instead of those of a page navigation.
+  /// Headers that the request needs and that are not set, such as `Accept` or `Accept-Encoding`, are added after them.
+  /// To control the order, pass the headers as an object or an array of tuples: a `Headers` instance lists them alphabetically.
+  ///
+  /// @default `true`
+  pub browser_headers: Option<bool>,
   /// Ignore TLS errors such as invalid certificates.
   ///
   /// @default `false`
@@ -113,6 +123,9 @@ pub struct ImpitOptions<'a> {
   /// and are in turn overridden by request-specific headers (set via {@link RequestInit.headers}).
   /// Header matching is **case-insensitive** — for example, setting `user-agent` here will override
   /// the impersonation `User-Agent` header.
+  ///
+  /// A header that overrides an impersonation header is sent in its place, where the browser sends it.
+  /// The other headers are sent after the impersonation headers, in the order given.
   ///
   /// To remove an impersonated header, pass an empty string as the value.
   ///
@@ -168,6 +181,9 @@ impl ImpitOptions<'_> {
 
     if let Some(browser) = self.browser {
       config = config.with_fingerprint(browser.into());
+    }
+    if let Some(browser_headers) = self.browser_headers {
+      config = config.with_browser_headers(browser_headers);
     }
     if let Some(ignore_tls_errors) = self.ignore_tls_errors {
       config = config.with_ignore_tls_errors(ignore_tls_errors);

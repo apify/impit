@@ -308,6 +308,18 @@ export interface ImpitOptions {
    */
   browser?: Browser
   /**
+   * Whether to send the HTTP headers of the emulated browser (set via the {@link ImpitOptions.browser} option).
+   *
+   * With `false`, Impit still emulates the browser's TLS and HTTP/2 fingerprint, but sends the headers
+   * set via {@link ImpitOptions.headers} and {@link RequestInit.headers} instead, in the order given,
+   * e.g. to send the headers of a `fetch()` call instead of those of a page navigation.
+   * Headers that the request needs and that are not set, such as `Accept` or `Accept-Encoding`, are added after them.
+   * To control the order, pass the headers as an object or an array of tuples: a `Headers` instance lists them alphabetically.
+   *
+   * @default `true`
+   */
+  browserHeaders?: boolean
+  /**
    * Ignore TLS errors such as invalid certificates.
    *
    * @default `false`
@@ -372,6 +384,9 @@ cookieJar?: { setCookie: (cookie: string, url: string, cb?: any) => Promise<void
  * Header matching is **case-insensitive** — for example, setting `user-agent` here will override
  * the impersonation `User-Agent` header.
  *
+ * A header that overrides an impersonation header is sent in its place, where the browser sends it.
+ * The other headers are sent after the impersonation headers, in the order given.
+ *
  * To remove an impersonated header, pass an empty string as the value.
  *
  * @default `undefined` (no additional headers)
@@ -412,6 +427,9 @@ export interface RequestInit {
    *
    * Header matching is **case-insensitive** — for example, setting `user-agent` here will override
    * the impersonation `User-Agent` header.
+   *
+   * A header that overrides an impersonation or {@link ImpitOptions.headers} header is sent in its place.
+   * The other headers are sent after them, in the order given.
    *
    * To remove an impersonated header, pass an empty string as the value.
    */

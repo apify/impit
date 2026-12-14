@@ -30,6 +30,19 @@ from .servers import echoing_server, set_cookie_server
 from .setup_proxy import start_proxy_server
 
 
+def sent_headers(impit: Client, headers: dict[str, str] | None = None) -> list[tuple[str, str]]:
+    """Send a request to a local server and return the headers it received, in the order they were sent.
+
+    `Host` and `Content-Length` are left out: the HTTP/1.1 stack adds them after the headers that impit passes on.
+    """
+    with echoing_server() as port:
+        response = impit.post(f'http://localhost:{port}/', content='body', headers=headers, timeout=5)
+
+    head = response.text.split('\r\n\r\n', 1)[0]
+    pairs = (line.split(':', 1) for line in head.split('\r\n')[1:])
+    return [(name.lower(), value.strip()) for name, value in pairs if name.lower() not in {'host', 'content-length'}]
+
+
 def thread_server(port_holder: list[int]) -> None:
     server = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -561,6 +574,38 @@ class TestBasicRequests:
         for headers in (client_headers, request_headers):
             names = [name.lower() for name in headers]
             assert [name for name in sent if name in names] == names
+
+    def test_overridden_headers_keep_impersonated_position(self, browser: Browser) -> None:
+        if browser is None:
+            pytest.skip('No browser impersonation')
+
+        impit = Client(browser=browser)
+        impersonated = [name for name, _ in sent_headers(impit)]
+        sent = sent_headers(impit, {'X-Custom': '1', 'Accept-Language': 'cs', 'User-Agent': 'impit'})
+
+        assert [name for name, _ in sent] == [*impersonated, 'x-custom']
+        assert ('user-agent', 'impit') in sent
+        assert ('accept-language', 'cs') in sent
+
+    def test_request_headers_override_client_headers_in_place(self, browser: Browser) -> None:
+        if browser is None:
+            pytest.skip('No browser impersonation')
+
+        impersonated = [name for name, _ in sent_headers(Client(browser=browser))]
+        impit = Client(browser=browser, headers={'X-Client': '1', 'User-Agent': 'client'})
+        sent = sent_headers(impit, {'X-Request': '1', 'x-client': '2'})
+
+        assert [name for name, _ in sent] == [*impersonated, 'x-client', 'x-request']
+        assert ('user-agent', 'client') in sent
+        assert ('x-client', '2') in sent
+
+    def test_browser_headers_false_sends_only_passed_headers(self, browser: Browser) -> None:
+        impit = Client(browser=browser, browser_headers=False, headers={'X-B': '1', 'User-Agent': 'client'})
+        sent = sent_headers(impit, {'X-A': '2', 'x-b': '3'})
+
+        # The headers that the request needs and nobody passed (`Accept`, `Accept-Encoding`) follow.
+        assert sent[:3] == [('x-b', '3'), ('user-agent', 'client'), ('x-a', '2')]
+        assert 'sec-fetch-mode' not in [name for name, _ in sent]
 
     @pytest.mark.skip(reason='Flaky under the CI environment')
     def test_http3_works(self, browser: Browser) -> None:
