@@ -61,7 +61,7 @@ jobs:
 
         - name: Get Open Source Release Bot token
           id: app-token
-          uses: apify/actions/get-github-app-token@v1.15.0
+          uses: apify/actions/get-github-app-token@v1.16.0
           with:
             app: apify-open-source-release-bot
             permissions: |
@@ -69,7 +69,7 @@ jobs:
 
         - name: Commit new version
           id: commit_version
-          uses: apify/actions/signed-commit@v1.15.0
+          uses: apify/actions/signed-commit@v1.16.0
           with:
             message: "chore(py-release): bump `pyproject.toml` version [skip ci]"
             add: impit-python/pyproject.toml
@@ -158,7 +158,7 @@ jobs:
 
         - name: Get Open Source Release Bot token
           id: app-token
-          uses: apify/actions/get-github-app-token@v1.15.0
+          uses: apify/actions/get-github-app-token@v1.16.0
           with:
             app: apify-open-source-release-bot
             permissions: |
@@ -166,7 +166,7 @@ jobs:
 
         - name: Commit new changelog
           id: commit_changelog
-          uses: apify/actions/signed-commit@v1.15.0
+          uses: apify/actions/signed-commit@v1.16.0
           with:
             message: "docs: update changelog [skip ci]"
             add: impit-python/CHANGELOG.md
@@ -183,7 +183,7 @@ jobs:
             GITHUB_REPO: ${{ github.repository }}
 
         - name: Create release
-          uses: softprops/action-gh-release@v3.0.5
+          uses: softprops/action-gh-release@v3.0.6
           with:
             tag_name: "py-${{ needs.get_version.outputs.new_version }}"
             name: "impit-python@${{ needs.get_version.outputs.new_version }}"
