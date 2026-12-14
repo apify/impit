@@ -20,6 +20,7 @@ fn impit(_py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Client>()?;
     m.add_class::<AsyncClient>()?;
     m.add_class::<response::ImpitPyResponse>()?;
+    m.add_function(wrap_pyfunction!(fingerprint::list_browsers, m)?)?;
 
     exit_gate::register(m)?;
 

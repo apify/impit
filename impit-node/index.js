@@ -581,3 +581,4 @@ module.exports.ImpitWrapper = nativeBinding.ImpitWrapper
 module.exports.ImpitResponse = nativeBinding.ImpitResponse
 module.exports.Browser = nativeBinding.Browser
 module.exports.HttpMethod = nativeBinding.HttpMethod
+module.exports.listBrowsers = nativeBinding.listBrowsers
