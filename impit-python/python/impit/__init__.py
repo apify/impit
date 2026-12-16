@@ -97,6 +97,8 @@ __all__ = [
 ]
 
 
+# chrome100 to chrome116, chrome125, firefox128 and the okhttp profiles don't offer post-quantum key exchange.
+# Use them only if you need to emulate these legacy clients.
 Browser = Literal[
     'chrome',
     'chrome100',

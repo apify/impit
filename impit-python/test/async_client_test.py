@@ -94,8 +94,8 @@ def header_encoding_server(port_holder: list[int]) -> None:
 @pytest.mark.parametrize(
     ('browser', 'ja4'),
     [
-        ('chrome', 't13d1516h2_8daaf6152771_02713d6af862'),
-        ('firefox', 't13d1715h2_5b57614c22b0_5c2c66f702b0'),
+        ('chrome', 't13d1517h2_8daaf6152771_cb7bf5808d99'),
+        ('firefox', 't13d1517h2_8daaf6152771_3cbfd9057e0d'),
     ],
 )
 async def test_ja4_fingerprint(browser: Literal['chrome', 'firefox'] | None, ja4: str) -> None:

@@ -7,7 +7,7 @@ use pyo3::PyResult;
 /// Shared by the sync and async clients so the two bindings cannot drift apart.
 pub(crate) fn fingerprint_by_name(browser: &str) -> PyResult<BrowserFingerprint> {
     Ok(match browser.to_lowercase().as_str() {
-        "chrome" | "chrome125" => database::chrome_125::fingerprint(),
+        "chrome125" => database::chrome_125::fingerprint(),
         "chrome100" => database::chrome_100::fingerprint(),
         "chrome101" => database::chrome_101::fingerprint(),
         "chrome104" => database::chrome_104::fingerprint(),
@@ -21,12 +21,12 @@ pub(crate) fn fingerprint_by_name(browser: &str) -> PyResult<BrowserFingerprint>
         "chrome151" => database::chrome_151::fingerprint(),
         "chrome155" => database::chrome_155::fingerprint(),
         "chrome156" => database::chrome_156::fingerprint(),
-        "chrome157" => database::chrome_157::fingerprint(),
-        "firefox" | "firefox128" => database::firefox_128::fingerprint(),
+        "chrome" | "chrome157" => database::chrome_157::fingerprint(),
+        "firefox128" => database::firefox_128::fingerprint(),
         "firefox133" => database::firefox_133::fingerprint(),
         "firefox135" => database::firefox_135::fingerprint(),
         "firefox144" => database::firefox_144::fingerprint(),
-        "firefox158" => database::firefox_158::fingerprint(),
+        "firefox" | "firefox158" => database::firefox_158::fingerprint(),
         "okhttp3" => database::okhttp3::fingerprint(),
         "okhttp" | "okhttp4" => database::okhttp4::fingerprint(),
         "okhttp5" => database::okhttp5::fingerprint(),
