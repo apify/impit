@@ -105,6 +105,7 @@ pub struct ImpitBuilder<CookieStoreImpl: CookieStore + 'static> {
     cookie_store: Option<Arc<CookieStoreImpl>>,
     headers: Option<Vec<(String, String)>>,
     local_address: Option<IpAddr>,
+    decompress: bool,
 }
 
 impl<CookieStoreImpl: CookieStore + 'static> Clone for ImpitBuilder<CookieStoreImpl> {
@@ -120,6 +121,7 @@ impl<CookieStoreImpl: CookieStore + 'static> Clone for ImpitBuilder<CookieStoreI
             cookie_store: self.cookie_store.clone(),
             headers: self.headers.clone(),
             local_address: self.local_address,
+            decompress: self.decompress,
         }
     }
 }
@@ -137,6 +139,7 @@ impl<CookieStoreImpl: CookieStore + 'static> Default for ImpitBuilder<CookieStor
             cookie_store: None,
             headers: None,
             local_address: None,
+            decompress: true,
         }
     }
 }
@@ -247,6 +250,19 @@ impl<CookieStoreImpl: CookieStore + 'static> ImpitBuilder<CookieStoreImpl> {
         self
     }
 
+    /// Sets whether response bodies are decompressed according to their `Content-Encoding` header.
+    ///
+    /// Enabled by default. When disabled, response bodies are returned exactly as the server sent
+    /// them (after `Transfer-Encoding` is removed), so their length matches `Content-Length` and
+    /// byte offsets match `Range` / `Content-Range`. This is needed e.g. to resume downloads or
+    /// to verify checksums of compressed resources.
+    ///
+    /// This setting does not change the `Accept-Encoding` header sent with the requests.
+    pub fn with_decompression(mut self, decompress: bool) -> Self {
+        self.decompress = decompress;
+        self
+    }
+
     /// Whether requests go through a proxy: the one set with [`with_proxy`](Self::with_proxy), or one
     /// that `reqwest` reads from the environment for HTTPS URLs.
     fn uses_proxy(&self) -> bool {
@@ -314,7 +330,11 @@ impl<CookieStoreImpl: CookieStore + 'static> Impit<CookieStoreImpl> {
             .danger_accept_invalid_certs(config.ignore_tls_errors)
             .danger_accept_invalid_hostnames(config.ignore_tls_errors)
             .use_preconfigured_tls(tls_config)
-            .timeout(config.request_timeout);
+            .timeout(config.request_timeout)
+            .gzip(config.decompress)
+            .brotli(config.decompress)
+            .zstd(config.decompress)
+            .deflate(config.decompress);
 
         if let Some(cookie_provider) = &config.cookie_store {
             client = client.cookie_provider(cookie_provider.clone());
