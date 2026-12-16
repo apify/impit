@@ -5,8 +5,9 @@ use log::{debug, warn};
 use reqwest::{
     cookie::CookieStore,
     header::{
-        HeaderMap, HeaderValue, AUTHORIZATION, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE,
-        COOKIE, LOCATION, PROXY_AUTHORIZATION, REFERER, TRANSFER_ENCODING, WWW_AUTHENTICATE,
+        HeaderMap, HeaderName, HeaderValue, AUTHORIZATION, CONTENT_ENCODING, CONTENT_LENGTH,
+        CONTENT_TYPE, COOKIE, LOCATION, PROXY_AUTHORIZATION, REFERER, TRANSFER_ENCODING,
+        WWW_AUTHENTICATE,
     },
     Method, Response, StatusCode, Version,
 };
@@ -816,14 +817,15 @@ fn follow_redirect(request: &mut PreparedRequest, response: &Response) -> Result
             request.method = Method::GET;
         }
         request.body = ImpitBody::Empty;
-        for header in [
-            CONTENT_TYPE,
-            CONTENT_LENGTH,
-            CONTENT_ENCODING,
-            TRANSFER_ENCODING,
-        ] {
-            request.headers.remove(header);
-        }
+        remove_headers(
+            &mut request.headers,
+            &[
+                CONTENT_TYPE,
+                CONTENT_LENGTH,
+                CONTENT_ENCODING,
+                TRANSFER_ENCODING,
+            ],
+        );
     }
 
     let previous = &request.url;
@@ -831,10 +833,16 @@ fn follow_redirect(request: &mut PreparedRequest, response: &Response) -> Result
         || url.port_or_known_default() != previous.port_or_known_default()
         || url.scheme() != previous.scheme()
     {
-        for header in [AUTHORIZATION, COOKIE, PROXY_AUTHORIZATION, WWW_AUTHENTICATE] {
-            request.headers.remove(header);
-        }
-        request.headers.remove("cookie2");
+        remove_headers(
+            &mut request.headers,
+            &[
+                AUTHORIZATION,
+                COOKIE,
+                PROXY_AUTHORIZATION,
+                WWW_AUTHENTICATE,
+                HeaderName::from_static("cookie2"),
+            ],
+        );
     }
 
     if !(url.scheme() == "http" && previous.scheme() == "https") {
@@ -849,6 +857,16 @@ fn follow_redirect(request: &mut PreparedRequest, response: &Response) -> Result
 
     request.url = url;
     Ok(true)
+}
+
+/// Removes the `names` headers, keeping the order of the others: [`HeaderMap::remove`] moves the
+/// last header into the gap.
+fn remove_headers(headers: &mut HeaderMap, names: &[HeaderName]) {
+    *headers = headers
+        .iter()
+        .filter(|(name, _)| !names.contains(name))
+        .map(|(name, value)| (name.clone(), value.clone()))
+        .collect();
 }
 
 #[cfg(test)]
@@ -874,6 +892,10 @@ mod tests {
         }
     }
 
+    fn names(headers: &HeaderMap) -> Vec<&str> {
+        headers.keys().map(|name| name.as_str()).collect()
+    }
+
     fn redirect(status: u16, location: &str) -> Response {
         hyper::Response::builder()
             .status(status)
@@ -888,14 +910,14 @@ mod tests {
         let mut request = request(
             Method::POST,
             "https://example.com/form",
-            &[("content-type", "text/plain")],
+            &[("content-type", "text/plain"), ("x-1", "1"), ("x-2", "2")],
         );
 
         assert!(follow_redirect(&mut request, &redirect(302, "/done")).unwrap());
         assert_eq!(request.method, Method::GET);
         assert_eq!(request.url.as_str(), "https://example.com/done");
         assert!(request.body.take().is_none());
-        assert!(request.headers.get("content-type").is_none());
+        assert_eq!(names(&request.headers), ["x-1", "x-2", "referer"]);
         assert_eq!(request.headers["referer"], "https://example.com/form");
     }
 
@@ -906,16 +928,16 @@ mod tests {
             "https://example.com/",
             &[
                 ("authorization", "secret"),
-                ("cookie", "a=b"),
                 ("x-custom", "1"),
+                ("cookie", "a=b"),
+                ("x-other", "2"),
             ],
         );
 
         assert!(follow_redirect(&mut request, &redirect(307, "https://example.org/")).unwrap());
         assert_eq!(request.method, Method::PUT);
         assert!(request.body.take().is_some());
-        assert!(request.headers.get("authorization").is_none());
-        assert!(request.headers.get("cookie").is_none());
+        assert_eq!(names(&request.headers), ["x-custom", "x-other", "referer"]);
         assert_eq!(request.headers["x-custom"], "1");
     }
 
