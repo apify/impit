@@ -8,6 +8,7 @@ use reqwest::Version;
 use rustls::client::danger::NoVerifier;
 use rustls::client::{EchGreaseConfig, Resumption, Tls12Resumption};
 use rustls::crypto::CryptoProvider;
+use rustls::pki_types::CertificateDer;
 use rustls_platform_verifier::Verifier;
 
 static VANILLA_CRYPTO_PROVIDER: OnceLock<Arc<CryptoProvider>> = OnceLock::new();
@@ -87,6 +88,7 @@ pub struct TlsConfigBuilder {
     tls_fingerprint: Option<TlsFingerprint>,
     max_http_version: Version,
     ignore_tls_errors: bool,
+    ca_certificates: Vec<CertificateDer<'static>>,
 }
 
 impl Default for TlsConfigBuilder {
@@ -95,6 +97,7 @@ impl Default for TlsConfigBuilder {
             tls_fingerprint: None,
             max_http_version: Version::HTTP_2,
             ignore_tls_errors: false,
+            ca_certificates: Vec::new(),
         }
     }
 }
@@ -120,7 +123,15 @@ impl TlsConfigBuilder {
         self
     }
 
-    pub fn build(self) -> rustls::ClientConfig {
+    pub fn with_ca_certificates(
+        &mut self,
+        ca_certificates: Vec<CertificateDer<'static>>,
+    ) -> &mut Self {
+        self.ca_certificates = ca_certificates;
+        self
+    }
+
+    pub fn build(self) -> Result<rustls::ClientConfig, rustls::Error> {
         let ignore_tls_errors = self.ignore_tls_errors;
         let max_http_version = self.max_http_version;
 
@@ -225,11 +236,24 @@ impl TlsConfigBuilder {
             config
         };
 
+        if !ignore_tls_errors && !self.ca_certificates.is_empty() {
+            let verifier = Verifier::new_with_extra_roots(
+                webpki_root_certs::TLS_SERVER_ROOT_CERTS
+                    .iter()
+                    .cloned()
+                    .chain(self.ca_certificates),
+                config.crypto_provider().clone(),
+            )?;
+            config
+                .dangerous()
+                .set_certificate_verifier(Arc::new(verifier));
+        }
+
         if max_http_version == Version::HTTP_3 {
             config.alpn_protocols = vec![b"h3".to_vec()];
         };
 
-        config
+        Ok(config)
     }
 }
 
@@ -246,7 +270,7 @@ mod tests {
             .with_ignore_tls_errors(ignore_tls_errors);
         let server_name = rustls::pki_types::ServerName::try_from("example.com").unwrap();
         let mut conn =
-            rustls::ClientConnection::new(Arc::new(builder.build()), server_name).unwrap();
+            rustls::ClientConnection::new(Arc::new(builder.build().unwrap()), server_name).unwrap();
         let mut record = Vec::new();
         conn.write_tls(&mut record).unwrap();
 
