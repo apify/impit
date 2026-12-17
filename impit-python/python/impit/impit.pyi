@@ -464,6 +464,9 @@ class Client:
                 Header matching is case-insensitive — e.g., setting ``user-agent`` here will
                 override the impersonation ``User-Agent`` header.
 
+                A header that overrides an impersonation header is sent in its place, where the browser
+                sends it. The other headers are sent after the impersonation headers, in the order given.
+
                 Default is an empty dictionary.
             local_address:
 
@@ -471,6 +474,17 @@ class Client:
 
                 Useful for testing purposes or when you want to bind the client to a specific network interface.
                 Can be an IP address in the format `xxx.xxx.xxx.xxx` (for IPv4) or `ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff` (for IPv6).
+            browser_headers:
+
+                Whether to send the HTTP headers of the impersonated browser (set via the ``browser`` parameter).
+
+                With ``False``, the client still impersonates the browser's TLS and HTTP/2 fingerprint,
+                but sends the headers passed in ``headers`` and with each request instead, in the order given,
+                e.g. to send the headers of a ``fetch()`` call instead of those of a page navigation.
+                Headers that the request needs and that are not passed, such as ``Accept`` or
+                ``Accept-Encoding``, are added after them.
+
+                ``True`` by default.
         """
 
     def __enter__(self) -> Client:
@@ -494,6 +508,7 @@ class Client:
         cookies: Cookies | None = None,
         headers: dict[str, str] | None = None,
         local_address: str | None = None,
+        browser_headers: bool = True,
     ) -> None:
         """Initialize a synchronous HTTP client.
 
@@ -511,8 +526,12 @@ class Client:
             cookies: httpx-compatible cookies object.
             headers: Default HTTP headers to include in requests. These override browser impersonation
                 headers and are overridden by per-request headers. Matching is case-insensitive. To remove an impersonated header, pass an empty string as the value.
+                A header that overrides an impersonation header is sent in its place; the other headers follow the impersonation headers, in the order given.
             local_address: Local address to bind the client to. Useful for testing purposes or when you want to bind the client to a specific network interface.
                 Can be an IP address in the format "xxx.xxx.xxx.xxx" (for IPv4) or "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff" (for IPv6).
+            browser_headers: Whether to send the impersonated browser's HTTP headers (default: True). With False, the client keeps
+                the browser's TLS and HTTP/2 fingerprint but sends the passed headers instead, in the order given; headers that
+                the request needs and that are not passed (e.g. Accept) follow them.
         """
 
     def get(
@@ -846,6 +865,9 @@ class AsyncClient:
                 Header matching is case-insensitive — e.g., setting ``user-agent`` here will
                 override the impersonation ``User-Agent`` header.
 
+                A header that overrides an impersonation header is sent in its place, where the browser
+                sends it. The other headers are sent after the impersonation headers, in the order given.
+
                 Default is an empty dictionary.
             local_address:
 
@@ -853,6 +875,17 @@ class AsyncClient:
 
                 Useful for testing purposes or when you want to bind the client to a specific network interface.
                 Can be an IP address in the format `xxx.xxx.xxx.xxx` (for IPv4) or `ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff` (for IPv6).
+            browser_headers:
+
+                Whether to send the HTTP headers of the impersonated browser (set via the ``browser`` parameter).
+
+                With ``False``, the client still impersonates the browser's TLS and HTTP/2 fingerprint,
+                but sends the headers passed in ``headers`` and with each request instead, in the order given,
+                e.g. to send the headers of a ``fetch()`` call instead of those of a page navigation.
+                Headers that the request needs and that are not passed, such as ``Accept`` or
+                ``Accept-Encoding``, are added after them.
+
+                ``True`` by default.
         """
 
     async def __aenter__(self) -> AsyncClient:
@@ -875,6 +908,7 @@ class AsyncClient:
         cookies: Cookies | None = None,
         headers: dict[str, str] | None = None,
         local_address: str | None = None,
+        browser_headers: bool = True,
     ) -> None:
         """Initialize an asynchronous HTTP client.
 
@@ -892,8 +926,12 @@ class AsyncClient:
             cookies: httpx-compatible cookies object.
             headers: Default HTTP headers to include in requests. These override browser impersonation
                 headers and are overridden by per-request headers. Matching is case-insensitive. To remove an impersonated header, pass an empty string as the value.
+                A header that overrides an impersonation header is sent in its place; the other headers follow the impersonation headers, in the order given.
             local_address: Local address to bind the client to. Useful for testing purposes or when you want to bind the client to a specific network interface.
                 Can be an IP address in the format "xxx.xxx.xxx.xxx" (for IPv4) or "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff" (for IPv6).
+            browser_headers: Whether to send the impersonated browser's HTTP headers (default: True). With False, the client keeps
+                the browser's TLS and HTTP/2 fingerprint but sends the passed headers instead, in the order given; headers that
+                the request needs and that are not passed (e.g. Accept) follow them.
         """
 
     async def get(
