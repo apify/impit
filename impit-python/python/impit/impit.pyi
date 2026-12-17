@@ -3,7 +3,7 @@ from http.cookiejar import CookieJar
 from .cookies import Cookies
 from .headers import Headers
 
-from . import Browser
+from . import Browser, BrowserInfo
 
 from typing import Any
 from collections.abc import AsyncIterable, AsyncIterator, Iterable, Iterator
@@ -1444,4 +1444,12 @@ def trace(
         cookie_jar: Cookie jar to store cookies in.
         cookies: httpx-compatible cookies object.
         proxy: Proxy URL to use to make the request.
+    """
+
+
+def list_browsers() -> list[BrowserInfo]:
+    """List the browsers that `impit` can impersonate.
+
+    Each one is passed by its ``name`` as ``browser`` to `Client` or `AsyncClient`. The aliases ``'chrome'``,
+    ``'firefox'`` and ``'okhttp'`` aren't listed.
     """

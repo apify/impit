@@ -60,3 +60,15 @@ if (manualResponse.status === 302) {
 }
 ```
 
+### Browsers
+
+`browser` takes a specific version, such as `"chrome142"`, or one of the aliases `"chrome"`, `"firefox"` and
+`"okhttp"`. `listBrowsers()` lists the versions, with the browser, version and operating system each one impersonates:
+
+```typescript
+import { listBrowsers } from 'impit';
+
+for (const { name, browser, version, os } of listBrowsers()) {
+    console.log(name, browser, version, os); // chrome142 Chrome 142 macOS
+}
+```

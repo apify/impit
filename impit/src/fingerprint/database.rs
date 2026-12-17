@@ -1,11 +1,14 @@
 //! Pre-defined browser fingerprints
 //!
-//! This module contains fingerprint definitions for various browsers.
+//! This module contains fingerprint definitions for various browsers. [`profiles`] lists them
+//! with what each one impersonates, and [`profile`] finds one by name.
 
 mod chrome;
 mod firefox;
 mod okhttp;
 mod safari;
+
+use crate::fingerprint::BrowserFingerprint;
 
 pub use chrome::{
     chrome_100, chrome_101, chrome_104, chrome_107, chrome_110, chrome_116, chrome_124, chrome_125,
@@ -15,10 +18,100 @@ pub use firefox::{firefox_128, firefox_133, firefox_135, firefox_144, firefox_15
 pub use okhttp::{okhttp3, okhttp4, okhttp5};
 pub use safari::ios_18;
 
+/// A built-in profile: the name to pick it by and what it impersonates.
+///
+/// `browser`, `version` and `os` are what the profile's `User-Agent` header claims. OkHttp's
+/// `User-Agent` names no OS; its profiles are OkHttp on Android.
+#[derive(Clone, Copy, Debug)]
+pub struct Profile {
+    /// The name to pick the profile by, e.g. `chrome142`.
+    pub name: &'static str,
+    /// The browser or HTTP client: `Chrome`, `Firefox`, `Safari` or `OkHttp`.
+    pub browser: &'static str,
+    /// Its major version, e.g. `142`; Safari's also has the minor version, e.g. `26.5`.
+    pub version: &'static str,
+    /// The operating system: `Windows`, `macOS`, `Linux`, `iOS` or `Android`.
+    pub os: &'static str,
+    fingerprint: fn() -> BrowserFingerprint,
+}
+
+impl Profile {
+    /// The fingerprint of this profile.
+    pub fn fingerprint(&self) -> BrowserFingerprint {
+        (self.fingerprint)()
+    }
+}
+
+const fn entry(
+    name: &'static str,
+    browser: &'static str,
+    version: &'static str,
+    os: &'static str,
+    fingerprint: fn() -> BrowserFingerprint,
+) -> Profile {
+    Profile {
+        name,
+        browser,
+        version,
+        os,
+        fingerprint,
+    }
+}
+
+#[rustfmt::skip]
+const PROFILES: &[Profile] = &[
+    entry("chrome100", "Chrome", "100", "Windows", chrome_100::fingerprint),
+    entry("chrome101", "Chrome", "101", "Windows", chrome_101::fingerprint),
+    entry("chrome104", "Chrome", "104", "Windows", chrome_104::fingerprint),
+    entry("chrome107", "Chrome", "107", "Windows", chrome_107::fingerprint),
+    entry("chrome110", "Chrome", "110", "Windows", chrome_110::fingerprint),
+    entry("chrome116", "Chrome", "116", "Windows", chrome_116::fingerprint),
+    entry("chrome124", "Chrome", "124", "macOS", chrome_124::fingerprint),
+    entry("chrome125", "Chrome", "125", "Linux", chrome_125::fingerprint),
+    entry("chrome131", "Chrome", "131", "macOS", chrome_131::fingerprint),
+    entry("chrome133", "Chrome", "133", "macOS", chrome_133::fingerprint),
+    entry("chrome136", "Chrome", "136", "macOS", chrome_136::fingerprint),
+    entry("chrome142", "Chrome", "142", "macOS", chrome_142::fingerprint),
+    entry("chrome151", "Chrome", "151", "Windows", chrome_151::fingerprint),
+    entry("chrome155", "Chrome", "155", "Windows", chrome_155::fingerprint),
+    entry("chrome156", "Chrome", "156", "Windows", chrome_156::fingerprint),
+    entry("chrome157", "Chrome", "157", "Windows", chrome_157::fingerprint),
+    entry("firefox128", "Firefox", "128", "Linux", firefox_128::fingerprint),
+    entry("firefox133", "Firefox", "133", "macOS", firefox_133::fingerprint),
+    entry("firefox135", "Firefox", "135", "macOS", firefox_135::fingerprint),
+    entry("firefox144", "Firefox", "144", "macOS", firefox_144::fingerprint),
+    entry("firefox158", "Firefox", "158", "Windows", firefox_158::fingerprint),
+    entry("okhttp3", "OkHttp", "3", "Android", okhttp3::fingerprint),
+    entry("okhttp4", "OkHttp", "4", "Android", okhttp4::fingerprint),
+    entry("okhttp5", "OkHttp", "5", "Android", okhttp5::fingerprint),
+    entry("ios18", "Safari", "26.5", "iOS", ios_18::fingerprint),
+];
+
+/// Names that pick another profile.
+const ALIASES: &[(&str, &str)] = &[
+    ("chrome", "chrome157"),
+    ("firefox", "firefox158"),
+    ("okhttp", "okhttp4"),
+];
+
+/// Every built-in profile. Aliases such as `chrome` aren't listed.
+pub fn profiles() -> &'static [Profile] {
+    PROFILES
+}
+
+/// The built-in profile called `name`, ignoring case. The aliases `chrome`, `firefox` and `okhttp`
+/// pick `chrome157`, `firefox158` and `okhttp4`.
+pub fn profile(name: &str) -> Option<&'static Profile> {
+    let name = ALIASES
+        .iter()
+        .find(|(alias, _)| alias.eq_ignore_ascii_case(name))
+        .map_or(name, |(_, target)| target);
+    PROFILES.iter().find(|p| p.name.eq_ignore_ascii_case(name))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fingerprint::BrowserFingerprint;
     use crate::tls::TlsConfig;
     use std::sync::Arc;
 
@@ -67,35 +160,93 @@ mod tests {
         extensions.into_iter().map(|(typ, _)| typ).collect()
     }
 
-    /// Every built-in profile, by name.
-    fn profiles() -> Vec<(&'static str, BrowserFingerprint)> {
-        vec![
-            ("chrome_100", chrome_100::fingerprint()),
-            ("chrome_101", chrome_101::fingerprint()),
-            ("chrome_104", chrome_104::fingerprint()),
-            ("chrome_107", chrome_107::fingerprint()),
-            ("chrome_110", chrome_110::fingerprint()),
-            ("chrome_116", chrome_116::fingerprint()),
-            ("chrome_124", chrome_124::fingerprint()),
-            ("chrome_125", chrome_125::fingerprint()),
-            ("chrome_131", chrome_131::fingerprint()),
-            ("chrome_133", chrome_133::fingerprint()),
-            ("chrome_136", chrome_136::fingerprint()),
-            ("chrome_142", chrome_142::fingerprint()),
-            ("chrome_151", chrome_151::fingerprint()),
-            ("chrome_155", chrome_155::fingerprint()),
-            ("chrome_156", chrome_156::fingerprint()),
-            ("chrome_157", chrome_157::fingerprint()),
-            ("firefox_128", firefox_128::fingerprint()),
-            ("firefox_133", firefox_133::fingerprint()),
-            ("firefox_135", firefox_135::fingerprint()),
-            ("firefox_144", firefox_144::fingerprint()),
-            ("firefox_158", firefox_158::fingerprint()),
-            ("okhttp3", okhttp3::fingerprint()),
-            ("okhttp4", okhttp4::fingerprint()),
-            ("okhttp5", okhttp5::fingerprint()),
-            ("ios_18", ios_18::fingerprint()),
-        ]
+    fn header<'a>(fingerprint: &'a BrowserFingerprint, name: &str) -> Option<&'a str> {
+        fingerprint
+            .headers
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.as_str())
+    }
+
+    #[test]
+    fn profile_names_are_unique_lowercase_and_not_aliases() {
+        for (i, p) in PROFILES.iter().enumerate() {
+            assert_eq!(p.name, p.name.to_ascii_lowercase(), "{}", p.name);
+            assert!(
+                PROFILES[..i].iter().all(|q| q.name != p.name),
+                "{} is listed twice",
+                p.name
+            );
+            assert!(
+                ALIASES.iter().all(|(alias, _)| *alias != p.name),
+                "{} is also an alias",
+                p.name
+            );
+        }
+    }
+
+    // `browser`, `version` and `os` are documented as what the User-Agent claims.
+    #[test]
+    fn profile_metadata_matches_the_user_agent() {
+        let mut wrong = Vec::new();
+        for p in PROFILES {
+            let fingerprint = p.fingerprint();
+            let ua = header(&fingerprint, "user-agent").unwrap_or_default();
+            let product = match p.browser {
+                "Chrome" => format!("Chrome/{}.", p.version),
+                "Firefox" => format!("Firefox/{}.", p.version),
+                "Safari" => format!("Version/{} ", p.version),
+                "OkHttp" => format!("okhttp/{}.", p.version),
+                other => panic!("{}: no check for browser {other}", p.name),
+            };
+            let os = match p.os {
+                "Windows" => Some("Windows NT"),
+                "macOS" => Some("Macintosh"),
+                "Linux" => Some("Linux"),
+                "iOS" => Some("iPhone"),
+                // OkHttp's User-Agent names no OS.
+                "Android" if p.browser == "OkHttp" => None,
+                other => panic!("{}: no check for OS {other}", p.name),
+            };
+            if fingerprint.name != p.browser
+                || !ua.contains(&product)
+                || os.is_some_and(|os| !ua.contains(os))
+            {
+                wrong.push(format!("{}: {} {ua:?}", p.name, fingerprint.name));
+            }
+            if let Some(platform) = header(&fingerprint, "sec-ch-ua-platform") {
+                if platform != format!("\"{}\"", p.os) {
+                    wrong.push(format!("{}: sec-ch-ua-platform {platform}", p.name));
+                }
+            }
+        }
+        assert!(
+            wrong.is_empty(),
+            "metadata doesn't match the headers: {wrong:#?}"
+        );
+    }
+
+    #[test]
+    fn every_alias_picks_a_profile_of_its_browser() {
+        for (alias, _) in ALIASES {
+            let picked = profile(alias).unwrap_or_else(|| panic!("{alias} picks no profile"));
+            assert!(
+                picked.browser.eq_ignore_ascii_case(alias),
+                "{alias}: {}",
+                picked.name
+            );
+        }
+    }
+
+    #[test]
+    fn profile_ignores_case() {
+        assert_eq!(profile("Chrome142").unwrap().name, "chrome142");
+        assert_eq!(
+            profile("FIREFOX").unwrap().name,
+            profile("firefox").unwrap().name
+        );
+        assert!(profile("chrome_142").is_none());
+        assert!(profile("").is_none());
     }
 
     // TLS 1.3 forbids repeating an extension type, and BoringSSL-based servers (Google, Cloudflare)
@@ -103,8 +254,9 @@ mod tests {
     #[test]
     fn no_profile_sends_an_extension_type_twice() {
         let mut duplicates = Vec::new();
-        for (name, fingerprint) in profiles() {
-            let types = client_hello_extension_types(fingerprint);
+        for p in PROFILES {
+            let name = p.name;
+            let types = client_hello_extension_types(p.fingerprint());
             assert!(
                 types.contains(&0x0000),
                 "{name}: no server_name, ClientHello not parsed"
@@ -136,13 +288,15 @@ mod tests {
         let hyper_defaults = (Some(16_384), Some(16_384), "", "");
 
         let mut wrong = Vec::new();
-        for (name, fingerprint) in profiles() {
-            let (max_frame_size, max_header_list_size, omit, no_rfc7540) = match name {
-                "firefox_128" => firefox128,
-                _ if name.starts_with("chrome_") => chrome,
-                _ if name.starts_with("firefox_") => firefox,
+        for p in PROFILES {
+            let name = p.name;
+            let (max_frame_size, max_header_list_size, omit, no_rfc7540) = match (name, p.browser) {
+                ("firefox128", _) => firefox128,
+                (_, "Chrome") => chrome,
+                (_, "Firefox") => firefox,
                 _ => hyper_defaults,
             };
+            let fingerprint = p.fingerprint();
             let http2 = &fingerprint.http2;
             let actual = (
                 http2.max_frame_size,
