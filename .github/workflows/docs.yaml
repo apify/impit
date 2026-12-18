@@ -57,7 +57,7 @@ jobs:
           node-version: 26
 
       - name: Install pnpm and dependencies
-        uses: apify/actions/pnpm-install@v1.16.0
+        uses: apify/actions/pnpm-install@v1.17.0
         with:
           working-directory: impit-node
 
@@ -133,7 +133,7 @@ jobs:
       - name: Setup pages
         uses: actions/configure-pages@v6.0.0
       - name: Upload docs to github pages
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: docs
 

@@ -51,7 +51,7 @@ jobs:
               registry-url: 'https://registry.npmjs.org'
 
           - name: Install pnpm and dependencies
-            uses: apify/actions/pnpm-install@v1.16.0
+            uses: apify/actions/pnpm-install@v1.17.0
             with:
               working-directory: impit-node
 
@@ -80,7 +80,7 @@ jobs:
           # Before the publish, so a token failure doesn't leave an untagged version on npm.
           - name: Get Open Source Release Bot token
             id: app-token
-            uses: apify/actions/get-github-app-token@v1.16.0
+            uses: apify/actions/get-github-app-token@v1.17.0
             with:
               app: apify-open-source-release-bot
               permissions: |
@@ -99,7 +99,7 @@ jobs:
 
           - name: Commit changes
             id: commit
-            uses: apify/actions/signed-commit@v1.16.0
+            uses: apify/actions/signed-commit@v1.17.0
             with:
                 message: "chore(js-release): Update package version [skip ci]"
                 pull: '--rebase --autostash'
@@ -145,7 +145,7 @@ jobs:
 
         - name: Get Open Source Release Bot token
           id: app-token
-          uses: apify/actions/get-github-app-token@v1.16.0
+          uses: apify/actions/get-github-app-token@v1.17.0
           with:
             app: apify-open-source-release-bot
             permissions: |
@@ -153,7 +153,7 @@ jobs:
 
         - name: Commit new changelog
           id: commit_changelog
-          uses: apify/actions/signed-commit@v1.16.0
+          uses: apify/actions/signed-commit@v1.17.0
           with:
             message: "docs: update changelog [skip ci]"
             add: impit-node/CHANGELOG.md
