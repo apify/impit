@@ -350,15 +350,6 @@ describe.each([
             t.expect(sent).toContainEqual(['x-client', '2']);
         });
 
-        test('browserHeaders: false sends only the passed headers, in order', async (t) => {
-            const client = new Impit({ browser, browserHeaders: false, headers: { 'X-B': '1', 'User-Agent': 'client' } });
-            const sent = await sentHeaders(client, { headers: { 'X-A': '2', 'x-b': '3' } });
-
-            // The headers that the request needs and nobody passed (`Accept`, `Accept-Encoding`) follow.
-            t.expect(sent.slice(0, 3)).toEqual([['x-b', '3'], ['user-agent', 'client'], ['x-a', '2']]);
-            t.expect(sent.map(([name]) => name)).not.toContain('sec-fetch-mode');
-        });
-
         test('client-scoped headers work', async (t) => {
             const headers = new Headers();
             headers.set('User-Agent', 'client-scoped user agent');

@@ -609,18 +609,6 @@ class TestBasicRequests:
         assert response.status_code == 200
         assert 'Sec-Fetch-User' not in json.loads(response.text)['headers']
 
-    @pytest.mark.asyncio
-    async def test_browser_headers_false_sends_only_passed_headers(self, browser: Browser) -> None:
-        impit = AsyncClient(browser=browser, browser_headers=False, headers={'X-B': '1'})
-
-        with echoing_server() as port:
-            response = await impit.post(f'http://localhost:{port}/', content='body', headers={'X-A': '2'}, timeout=5)
-
-        head = response.text.split('\r\n\r\n', 1)[0]
-        sent = [line.split(':', 1)[0].lower() for line in head.split('\r\n')[1:]]
-        assert sent[:2] == ['x-b', 'x-a']
-        assert 'sec-fetch-mode' not in sent
-
     @pytest.mark.skip(reason='Flaky under the CI environment')
     @pytest.mark.asyncio
     async def test_http3_works(self, browser: Browser) -> None:

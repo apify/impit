@@ -308,18 +308,6 @@ export interface ImpitOptions {
    */
   browser?: Browser
   /**
-   * Whether to send the HTTP headers of the emulated browser (set via the {@link ImpitOptions.browser} option).
-   *
-   * With `false`, Impit still emulates the browser's TLS and HTTP/2 fingerprint, but sends the headers
-   * set via {@link ImpitOptions.headers} and {@link RequestInit.headers} instead, in the order given,
-   * e.g. to send the headers of a `fetch()` call instead of those of a page navigation.
-   * Headers that the request needs and that are not set, such as `Accept` or `Accept-Encoding`, are added after them.
-   * To control the order, pass the headers as an object or an array of tuples: a `Headers` instance lists them alphabetically.
-   *
-   * @default `true`
-   */
-  browserHeaders?: boolean
-  /**
    * Ignore TLS errors such as invalid certificates.
    *
    * @default `false`
