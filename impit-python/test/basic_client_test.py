@@ -599,6 +599,14 @@ class TestBasicRequests:
         assert ('user-agent', 'client') in sent
         assert ('x-client', '2') in sent
 
+    def test_browser_headers_false_sends_only_passed_headers(self, browser: Browser) -> None:
+        impit = Client(browser=browser, browser_headers=False, headers={'X-B': '1', 'User-Agent': 'client'})
+        sent = sent_headers(impit, {'X-A': '2', 'x-b': '3'})
+
+        # The headers that the request needs and nobody passed (`Accept`, `Accept-Encoding`) follow.
+        assert sent[:3] == [('x-b', '3'), ('user-agent', 'client'), ('x-a', '2')]
+        assert 'sec-fetch-mode' not in [name for name, _ in sent]
+
     @pytest.mark.skip(reason='Flaky under the CI environment')
     def test_http3_works(self, browser: Browser) -> None:
         impit = Client(browser=browser, http3=True)
