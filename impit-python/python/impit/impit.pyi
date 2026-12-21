@@ -464,6 +464,9 @@ class Client:
                 Header matching is case-insensitive — e.g., setting ``user-agent`` here will
                 override the impersonation ``User-Agent`` header.
 
+                A header that overrides an impersonation header is sent in its place, where the browser
+                sends it. The other headers are sent after the impersonation headers, in the order given.
+
                 Default is an empty dictionary.
             local_address:
 
@@ -511,6 +514,7 @@ class Client:
             cookies: httpx-compatible cookies object.
             headers: Default HTTP headers to include in requests. These override browser impersonation
                 headers and are overridden by per-request headers. Matching is case-insensitive. To remove an impersonated header, pass an empty string as the value.
+                A header that overrides an impersonation header is sent in its place; the other headers follow the impersonation headers, in the order given.
             local_address: Local address to bind the client to. Useful for testing purposes or when you want to bind the client to a specific network interface.
                 Can be an IP address in the format "xxx.xxx.xxx.xxx" (for IPv4) or "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff" (for IPv6).
         """
@@ -846,6 +850,9 @@ class AsyncClient:
                 Header matching is case-insensitive — e.g., setting ``user-agent`` here will
                 override the impersonation ``User-Agent`` header.
 
+                A header that overrides an impersonation header is sent in its place, where the browser
+                sends it. The other headers are sent after the impersonation headers, in the order given.
+
                 Default is an empty dictionary.
             local_address:
 
@@ -892,6 +899,7 @@ class AsyncClient:
             cookies: httpx-compatible cookies object.
             headers: Default HTTP headers to include in requests. These override browser impersonation
                 headers and are overridden by per-request headers. Matching is case-insensitive. To remove an impersonated header, pass an empty string as the value.
+                A header that overrides an impersonation header is sent in its place; the other headers follow the impersonation headers, in the order given.
             local_address: Local address to bind the client to. Useful for testing purposes or when you want to bind the client to a specific network interface.
                 Can be an IP address in the format "xxx.xxx.xxx.xxx" (for IPv4) or "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff" (for IPv6).
         """

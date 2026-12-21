@@ -24,6 +24,29 @@ async function getServer() {
     return localServer;
 }
 
+/**
+ * Sends a request to a local server and returns the headers it received, in the order they were sent.
+ * `Host` is left out: the HTTP/1.1 stack adds it after the headers that impit passes on.
+ */
+async function sentHeaders(impit: Impit, init?: Parameters<Impit['fetch']>[1]): Promise<[string, string][]> {
+    const server = http.createServer((req, res) => {
+        const headers: [string, string][] = [];
+        for (let i = 0; i < req.rawHeaders.length; i += 2) {
+            headers.push([req.rawHeaders[i].toLowerCase(), req.rawHeaders[i + 1]]);
+        }
+        res.end(JSON.stringify(headers.filter(([name]) => name !== 'host')));
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+    try {
+        const response = await impit.fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`, init);
+        return await response.json();
+    } finally {
+        server.closeAllConnections();
+        server.close();
+    }
+}
+
 let proxyServer: ProxyServer | null = null;
 async function getProxyServer() {
     proxyServer ??= await runProxyServer(3002);
@@ -300,6 +323,31 @@ describe.each([
             const json = await response.json();
 
             t.expect(json.headers?.['Sec-Fetch-User']).toBeUndefined();
+        });
+
+        test('overriding headers keeps their impersonated position', async (t) => {
+            if (!browser) return t.skip();
+
+            const impersonated = (await sentHeaders(impit)).map(([name]) => name);
+            const sent = await sentHeaders(impit, {
+                headers: { 'X-Custom': '1', 'Accept-Language': 'cs', 'User-Agent': 'impit' },
+            });
+
+            t.expect(sent.map(([name]) => name)).toEqual([...impersonated, 'x-custom']);
+            t.expect(sent).toContainEqual(['user-agent', 'impit']);
+            t.expect(sent).toContainEqual(['accept-language', 'cs']);
+        });
+
+        test('request headers override client-scoped headers in their position', async (t) => {
+            if (!browser) return t.skip();
+
+            const impersonated = (await sentHeaders(impit)).map(([name]) => name);
+            const client = new Impit({ browser, headers: { 'X-Client': '1', 'User-Agent': 'client' } });
+            const sent = await sentHeaders(client, { headers: { 'X-Request': '1', 'x-client': '2' } });
+
+            t.expect(sent.map(([name]) => name)).toEqual([...impersonated, 'x-client', 'x-request']);
+            t.expect(sent).toContainEqual(['user-agent', 'client']);
+            t.expect(sent).toContainEqual(['x-client', '2']);
         });
 
         test('client-scoped headers work', async (t) => {

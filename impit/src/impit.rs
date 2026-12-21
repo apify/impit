@@ -240,7 +240,9 @@ impl<CookieStoreImpl: CookieStore + 'static> ImpitBuilder<CookieStoreImpl> {
     /// Sets additional headers to include in every request made by the built [`Impit`] instance.
     ///
     /// This can be used to add e.g. custom user-agent or authorization headers that should be included in every request.
-    /// These headers override the "impersonation" headers set by the `with_browser` method.
+    /// These headers override the "impersonation" headers set by the [`with_fingerprint`](Self::with_fingerprint) method.
+    /// A header that overrides an impersonation header is sent in its place; the other headers are sent
+    /// after the impersonation headers, in the order given.
     ///
     /// If you want to add custom headers to a specific request, use the `RequestOptions` struct instead.
     pub fn with_headers(mut self, headers: Vec<(String, String)>) -> Self {

@@ -57,6 +57,9 @@ pub struct RequestInit {
   /// Header matching is **case-insensitive** — for example, setting `user-agent` here will override
   /// the impersonation `User-Agent` header.
   ///
+  /// A header that overrides an impersonation or {@link ImpitOptions.headers} header is sent in its place.
+  /// The other headers are sent after them, in the order given.
+  ///
   /// To remove an impersonated header, pass an empty string as the value.
   #[napi(ts_type = "Headers | Record<string, string> | [string, string][]")]
   pub headers: Option<Vec<(String, String)>>,

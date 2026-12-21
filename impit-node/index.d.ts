@@ -372,6 +372,9 @@ cookieJar?: { setCookie: (cookie: string, url: string, cb?: any) => Promise<void
  * Header matching is **case-insensitive** — for example, setting `user-agent` here will override
  * the impersonation `User-Agent` header.
  *
+ * A header that overrides an impersonation header is sent in its place, where the browser sends it.
+ * The other headers are sent after the impersonation headers, in the order given.
+ *
  * To remove an impersonated header, pass an empty string as the value.
  *
  * @default `undefined` (no additional headers)
@@ -412,6 +415,9 @@ export interface RequestInit {
    *
    * Header matching is **case-insensitive** — for example, setting `user-agent` here will override
    * the impersonation `User-Agent` header.
+   *
+   * A header that overrides an impersonation or {@link ImpitOptions.headers} header is sent in its place.
+   * The other headers are sent after them, in the order given.
    *
    * To remove an impersonated header, pass an empty string as the value.
    */

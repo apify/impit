@@ -15,7 +15,8 @@ use crate::impit::RedirectBehavior;
 #[derive(Debug, Clone, Default)]
 pub struct RequestOptions {
     /// A `Vec` of string pairs that represent custom HTTP request headers. These take precedence over the headers set in [`ImpitBuilder`](crate::impit::ImpitBuilder)
-    /// (both from the `with_headers` and the `with_browser` methods).
+    /// (both from the `with_headers` and the `with_fingerprint` methods).
+    /// A header that overrides one of them is sent in its place; the other headers are sent after them, in the order given.
     pub headers: Vec<(String, String)>,
     /// The per-request timeout, with three possible states:
     ///
