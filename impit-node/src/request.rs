@@ -1,6 +1,8 @@
 use bytes::Bytes;
 use futures_util::{Stream, TryStreamExt};
-use napi::bindgen_prelude::{sys, Either, FromNapiValue, Null, ReadableStream, Reader, Uint8Array};
+use napi::bindgen_prelude::{
+  sys, Either, FromNapiValue, Null, Promise, ReadableStream, Reader, Uint8Array,
+};
 
 use napi_derive::napi;
 
@@ -78,6 +80,9 @@ pub struct RequestInit {
   /// Abort signal to cancel the request.
   #[napi(ts_type = "AbortSignal")]
   pub signal: Option<()>, // This value is consumed in the JS wrapper and is not passed through to the Rust layer.
+  /// Set by the JS wrapper. Resolves when `signal` aborts.
+  #[napi(skip_typescript)]
+  pub aborted: Option<Promise<()>>,
   /// The redirect mode to use for this request.
   ///
   /// - `'follow'` (default): Follow redirects automatically.

@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use futures_util::future::OptionFuture;
 use impit::{
   errors::ImpitError,
   impit::Impit,
@@ -18,6 +19,7 @@ mod request;
 mod response;
 
 use self::response::ImpitResponse;
+use abortable_stream::aborted_error;
 use cookies::NodeCookieJar;
 use impit_builder::ImpitOptions;
 use request::{HttpMethod, RequestInit};
@@ -130,6 +132,7 @@ impl ImpitWrapper {
       body_stream,
       timeout,
       force_http3,
+      aborted,
       ..
     } = request_init.unwrap_or_default();
 
@@ -149,22 +152,30 @@ impl ImpitWrapper {
       (bytes, None) => bytes.map(|array| array.to_vec().into()),
     };
 
-    let response = if matches!(method, HttpMethod::Get | HttpMethod::Head) && body.is_some() {
-      Err(ImpitError::BindingPassthroughError(
-        "GET/HEAD methods don't support passing a request body".to_string(),
-      ))
-    } else {
-      // Match the HTTP method and execute the corresponding request
-      match method {
-        HttpMethod::Get => self.inner.get(url, body, request_options).await,
-        HttpMethod::Head => self.inner.head(url, body, request_options).await,
-        HttpMethod::Post => self.inner.post(url, body, request_options).await,
-        HttpMethod::Put => self.inner.put(url, body, request_options).await,
-        HttpMethod::Delete => self.inner.delete(url, body, request_options).await,
-        HttpMethod::Patch => self.inner.patch(url, body, request_options).await,
-        HttpMethod::Options => self.inner.options(url, body, request_options).await,
-        HttpMethod::Trace => self.inner.trace(url, body, request_options).await,
+    let request = async {
+      if matches!(method, HttpMethod::Get | HttpMethod::Head) && body.is_some() {
+        Err(ImpitError::BindingPassthroughError(
+          "GET/HEAD methods don't support passing a request body".to_string(),
+        ))
+      } else {
+        // Match the HTTP method and execute the corresponding request
+        match method {
+          HttpMethod::Get => self.inner.get(url, body, request_options).await,
+          HttpMethod::Head => self.inner.head(url, body, request_options).await,
+          HttpMethod::Post => self.inner.post(url, body, request_options).await,
+          HttpMethod::Put => self.inner.put(url, body, request_options).await,
+          HttpMethod::Delete => self.inner.delete(url, body, request_options).await,
+          HttpMethod::Patch => self.inner.patch(url, body, request_options).await,
+          HttpMethod::Options => self.inner.options(url, body, request_options).await,
+          HttpMethod::Trace => self.inner.trace(url, body, request_options).await,
+        }
       }
+    };
+
+    let response = tokio::select! {
+      // Dropping the request here closes the connection.
+      Some(Ok(())) = OptionFuture::from(aborted) => return Err(aborted_error()),
+      response = request => response,
     };
 
     match response {

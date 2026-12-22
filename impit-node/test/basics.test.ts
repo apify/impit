@@ -870,6 +870,30 @@ describe.each([
             await expect(response.arrayBuffer()).rejects.toThrow(/abort/i);
         });
 
+        // https://github.com/apify/impit/issues/674
+        test('closes the connection when aborted before the response headers', async () => {
+            const server = http.createServer().listen(0);
+
+            try {
+                const controller = new AbortController();
+                const closed = new Promise<boolean>((resolve) => {
+                    server.on('request', (req) => {
+                        req.socket.on('close', () => resolve(true));
+                        controller.abort();
+                    });
+                });
+
+                const response = impit.fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`, { signal: controller.signal });
+                await expect(response).rejects.toThrow(/abort/i);
+
+                const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 500));
+                expect(await Promise.race([closed, timeout])).toBe(true);
+            } finally {
+                server.closeAllConnections();
+                server.close();
+            }
+        });
+
         // https://github.com/apify/impit/issues/597
         test('closes the connection when aborted during the body read', async () => {
             let socketClosed: () => void = () => {};
