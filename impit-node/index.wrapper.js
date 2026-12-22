@@ -274,6 +274,8 @@ class Impit extends native.Impit {
             abortHandler = () => reject(signal.reason);
             signal.addEventListener?.("abort", abortHandler, { once: true });
         });
+        // The abort can come before anything awaits this promise, e.g. during the cookie lookup.
+        waitForAbort?.catch(() => {});
 
         try {
             return await this.#fetchWithRedirectHandling(initialUrl, options, signal, waitForAbort, redirect);

@@ -870,6 +870,33 @@ describe.each([
             await expect(response.arrayBuffer()).rejects.toThrow(/abort/i);
         });
 
+        test('does not leave an unhandled rejection when aborted during the cookie lookup', async () => {
+            const server = await getServer();
+            const controller = new AbortController();
+            const unhandled: unknown[] = [];
+            const onUnhandled = (reason: unknown) => unhandled.push(reason);
+            process.on('unhandledRejection', onUnhandled);
+
+            try {
+                const impit = new Impit({
+                    cookieJar: {
+                        setCookie: async () => {},
+                        getCookieString: async () => {
+                            controller.abort();
+                            await new Promise((resolve) => setTimeout(resolve, 50));
+                            return '';
+                        },
+                    },
+                });
+
+                const response = impit.fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/get`, { signal: controller.signal });
+                await expect(response).rejects.toThrow(/abort/i);
+                expect(unhandled).toEqual([]);
+            } finally {
+                process.off('unhandledRejection', onUnhandled);
+            }
+        });
+
         // https://github.com/apify/impit/issues/597
         test('closes the connection when aborted during the body read', async () => {
             let socketClosed: () => void = () => {};
