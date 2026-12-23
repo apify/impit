@@ -101,8 +101,14 @@ fn prescan_bytestream(bytes: &[u8]) -> Option<encoding::EncodingRef> {
     rewriter.write(ascii_body.as_bytes()).ok()?;
     rewriter.end().ok()?;
 
-    let result = *found.borrow();
-    result
+    let declared: encoding::EncodingRef = (*found.borrow())?;
+
+    Some(match declared.whatwg_name() {
+        // The tag was readable as ASCII, so the document can't be UTF-16.
+        Some("utf-16le" | "utf-16be") => encoding::all::UTF_8,
+        Some("x-user-defined") => encoding::all::WINDOWS_1252,
+        _ => declared,
+    })
 }
 
 /// Converts a vector of bytes to a [`String`] using the provided encoding.
@@ -226,6 +232,32 @@ mod tests {
         assert_eq!(
             prescan_bytestream(html).map(|encoding| encoding.name()),
             Some("windows-1250")
+        );
+    }
+
+    #[test]
+    fn prescan_replaces_the_labels_a_meta_tag_cannot_declare() {
+        for (label, expected) in [
+            ("utf-16", "utf-8"),
+            ("UTF-16LE", "utf-8"),
+            ("utf-16be", "utf-8"),
+            ("x-user-defined", "windows-1252"),
+        ] {
+            for html in [
+                format!(r#"<meta charset="{label}">"#),
+                format!(r#"<meta http-equiv="Content-Type" content="text/html; charset={label}">"#),
+            ] {
+                assert_eq!(
+                    prescan_bytestream(html.as_bytes()).map(|encoding| encoding.name()),
+                    Some(expected),
+                    "{html}"
+                );
+            }
+        }
+
+        assert_eq!(
+            decode("<meta charset=\"utf-16\"><p>kůň".as_bytes(), None),
+            "<meta charset=\"utf-16\"><p>kůň"
         );
     }
 
