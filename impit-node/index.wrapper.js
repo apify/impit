@@ -335,6 +335,7 @@ class Impit extends native.Impit {
                 headers,
                 body: method === 'GET' ? undefined : options.body,
                 bodyStream: method === 'GET' ? undefined : options.bodyStream,
+                aborted: waitForAbort?.catch(() => {}),
             });
 
             const originalResponse = waitForAbort
