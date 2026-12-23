@@ -264,6 +264,7 @@ export type Browser =  'chrome'|
 'chrome124'|
 'chrome125'|
 'chrome131'|
+'chrome133'|
 'chrome136'|
 'chrome142'|
 'chrome151'|
@@ -281,6 +282,18 @@ export type Browser =  'chrome'|
 'okhttp4'|
 'okhttp5'|
 'ios18';
+
+/** A browser that Impit can emulate, as listed by {@link listBrowsers}. */
+export interface BrowserInfo {
+  /** The value to pass as {@link ImpitOptions.browser}, e.g. `chrome142`. */
+  name: Browser
+  /** The browser or HTTP client: `Chrome`, `Firefox`, `Safari` or `OkHttp`. */
+  browser: string
+  /** Its major version, e.g. `142`; Safari's also has the minor version, e.g. `26.5`. */
+  version: string
+  /** The operating system it impersonates: `Windows`, `macOS`, `Linux`, `iOS` or `Android`. */
+  os: string
+}
 
 export type HttpMethod =  'GET'|
 'POST'|
@@ -389,6 +402,14 @@ headers?: Headers | Record<string, string> | [string, string][]
  */
 localAddress?: string
 }
+
+/**
+ * Lists the browsers that Impit can emulate.
+ *
+ * Each one is passed by its `name` as {@link ImpitOptions.browser}. The aliases `chrome`, `firefox` and `okhttp`
+ * aren't listed.
+ */
+export declare function listBrowsers(): Array<BrowserInfo>
 
 /**
  * Options for configuring an individual HTTP request.

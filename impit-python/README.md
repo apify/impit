@@ -61,3 +61,15 @@ asyncio.run(main())
 
 Impit implements the HTTPX client interface, so you can use it as a drop-in replacement for `httpx.AsyncClient`.
 Note that the implementation is partial and some features may not be supported yet.
+
+### Browsers
+
+`browser` takes a specific version, such as `'chrome142'`, or one of the aliases `'chrome'`, `'firefox'` and
+`'okhttp'`. `list_browsers()` lists the versions, with the browser, version and operating system each one impersonates:
+
+```python
+from impit import list_browsers
+
+for info in list_browsers():
+    print(info['name'], info['browser'], info['version'], info['os'])  # chrome142 Chrome 142 macOS
+```

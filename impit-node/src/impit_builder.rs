@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use impit::{
-  fingerprint::BrowserFingerprint,
+  fingerprint::database,
   impit::{ImpitBuilder, RedirectBehavior},
 };
 
@@ -28,6 +28,7 @@ pub enum Browser {
   Chrome124,
   Chrome125,
   Chrome131,
+  Chrome133,
   Chrome136,
   Chrome142,
   Chrome151,
@@ -130,39 +131,71 @@ pub struct ImpitOptions<'a> {
   pub local_address: Option<String>,
 }
 
-impl From<Browser> for BrowserFingerprint {
-  fn from(val: Browser) -> Self {
-    match val {
-      Browser::Chrome124 => impit::fingerprint::database::chrome_124::fingerprint(),
-      Browser::Chrome100 => impit::fingerprint::database::chrome_100::fingerprint(),
-      Browser::Chrome101 => impit::fingerprint::database::chrome_101::fingerprint(),
-      Browser::Chrome104 => impit::fingerprint::database::chrome_104::fingerprint(),
-      Browser::Chrome107 => impit::fingerprint::database::chrome_107::fingerprint(),
-      Browser::Chrome110 => impit::fingerprint::database::chrome_110::fingerprint(),
-      Browser::Chrome116 => impit::fingerprint::database::chrome_116::fingerprint(),
-      Browser::Chrome125 => impit::fingerprint::database::chrome_125::fingerprint(),
-      Browser::Chrome131 => impit::fingerprint::database::chrome_131::fingerprint(),
-      Browser::Chrome136 => impit::fingerprint::database::chrome_136::fingerprint(),
-      Browser::Chrome142 => impit::fingerprint::database::chrome_142::fingerprint(),
-      Browser::Chrome151 => impit::fingerprint::database::chrome_151::fingerprint(),
-      Browser::Chrome155 => impit::fingerprint::database::chrome_155::fingerprint(),
-      Browser::Chrome156 => impit::fingerprint::database::chrome_156::fingerprint(),
-      Browser::Chrome | Browser::Chrome157 => {
-        impit::fingerprint::database::chrome_157::fingerprint()
-      }
-      Browser::Firefox128 => impit::fingerprint::database::firefox_128::fingerprint(),
-      Browser::Firefox133 => impit::fingerprint::database::firefox_133::fingerprint(),
-      Browser::Firefox135 => impit::fingerprint::database::firefox_135::fingerprint(),
-      Browser::Firefox144 => impit::fingerprint::database::firefox_144::fingerprint(),
-      Browser::Firefox | Browser::Firefox158 => {
-        impit::fingerprint::database::firefox_158::fingerprint()
-      }
-      Browser::OkHttp3 => impit::fingerprint::database::okhttp3::fingerprint(),
-      Browser::OkHttp | Browser::OkHttp4 => impit::fingerprint::database::okhttp4::fingerprint(),
-      Browser::OkHttp5 => impit::fingerprint::database::okhttp5::fingerprint(),
-      Browser::Ios18 => impit::fingerprint::database::ios_18::fingerprint(),
+impl Browser {
+  /// The name `impit::fingerprint::database::profile` looks this browser up by.
+  fn name(&self) -> &'static str {
+    match self {
+      Browser::Chrome => "chrome",
+      Browser::Chrome100 => "chrome100",
+      Browser::Chrome101 => "chrome101",
+      Browser::Chrome104 => "chrome104",
+      Browser::Chrome107 => "chrome107",
+      Browser::Chrome110 => "chrome110",
+      Browser::Chrome116 => "chrome116",
+      Browser::Chrome124 => "chrome124",
+      Browser::Chrome125 => "chrome125",
+      Browser::Chrome131 => "chrome131",
+      Browser::Chrome133 => "chrome133",
+      Browser::Chrome136 => "chrome136",
+      Browser::Chrome142 => "chrome142",
+      Browser::Chrome151 => "chrome151",
+      Browser::Chrome155 => "chrome155",
+      Browser::Chrome156 => "chrome156",
+      Browser::Chrome157 => "chrome157",
+      Browser::Firefox => "firefox",
+      Browser::Firefox128 => "firefox128",
+      Browser::Firefox133 => "firefox133",
+      Browser::Firefox135 => "firefox135",
+      Browser::Firefox144 => "firefox144",
+      Browser::Firefox158 => "firefox158",
+      Browser::OkHttp => "okhttp",
+      Browser::OkHttp3 => "okhttp3",
+      Browser::OkHttp4 => "okhttp4",
+      Browser::OkHttp5 => "okhttp5",
+      Browser::Ios18 => "ios18",
     }
   }
+}
+
+/// A browser that Impit can emulate, as listed by {@link listBrowsers}.
+#[napi(object)]
+pub struct BrowserInfo {
+  /// The value to pass as {@link ImpitOptions.browser}, e.g. `chrome142`.
+  #[napi(ts_type = "Browser")]
+  pub name: String,
+  /// The browser or HTTP client: `Chrome`, `Firefox`, `Safari` or `OkHttp`.
+  pub browser: String,
+  /// Its major version, e.g. `142`; Safari's also has the minor version, e.g. `26.5`.
+  pub version: String,
+  /// The operating system it impersonates: `Windows`, `macOS`, `Linux`, `iOS` or `Android`.
+  pub os: String,
+}
+
+/// Lists the browsers that Impit can emulate.
+///
+/// Each one is passed by its `name` as {@link ImpitOptions.browser}. The aliases `chrome`, `firefox` and `okhttp`
+/// aren't listed.
+#[napi]
+pub fn list_browsers() -> Vec<BrowserInfo> {
+  database::profiles()
+    .iter()
+    .map(|profile| BrowserInfo {
+      name: profile.name.to_string(),
+      browser: profile.browser.to_string(),
+      version: profile.version.to_string(),
+      os: profile.os.to_string(),
+    })
+    .collect()
 }
 
 impl ImpitOptions<'_> {
@@ -170,7 +203,10 @@ impl ImpitOptions<'_> {
     let mut config: ImpitBuilder<NodeCookieJar> = ImpitBuilder::default();
 
     if let Some(browser) = self.browser {
-      config = config.with_fingerprint(browser.into());
+      let profile = database::profile(browser.name()).ok_or_else(|| {
+        napi::Error::from_reason(format!("Unsupported browser: {}", browser.name()))
+      })?;
+      config = config.with_fingerprint(profile.fingerprint());
     }
     if let Some(ignore_tls_errors) = self.ignore_tls_errors {
       config = config.with_ignore_tls_errors(ignore_tls_errors);

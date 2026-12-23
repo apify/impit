@@ -521,5 +521,6 @@ module.exports.ImpitWrapper = native.ImpitWrapper
 module.exports.ImpitResponse = native.ImpitResponse
 module.exports.Browser = native.Browser
 module.exports.HttpMethod = native.HttpMethod
+module.exports.listBrowsers = native.listBrowsers
 Object.assign(module.exports, errors)
 delete module.exports.rethrowNativeError
