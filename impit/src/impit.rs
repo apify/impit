@@ -97,6 +97,7 @@ pub enum RedirectBehavior {
 #[derive(Debug)]
 pub struct ImpitBuilder<CookieStoreImpl: CookieStore + 'static> {
     fingerprint: Option<BrowserFingerprint>,
+    browser_headers: bool,
     ignore_tls_errors: bool,
     vanilla_fallback: bool,
     proxy_url: String,
@@ -112,6 +113,7 @@ impl<CookieStoreImpl: CookieStore + 'static> Clone for ImpitBuilder<CookieStoreI
     fn clone(&self) -> Self {
         ImpitBuilder {
             fingerprint: self.fingerprint.clone(),
+            browser_headers: self.browser_headers,
             ignore_tls_errors: self.ignore_tls_errors,
             vanilla_fallback: self.vanilla_fallback,
             proxy_url: self.proxy_url.clone(),
@@ -129,6 +131,7 @@ impl<CookieStoreImpl: CookieStore + 'static> Default for ImpitBuilder<CookieStor
     fn default() -> Self {
         ImpitBuilder {
             fingerprint: None,
+            browser_headers: true,
             ignore_tls_errors: false,
             vanilla_fallback: false,
             proxy_url: String::new(),
@@ -151,6 +154,19 @@ impl<CookieStoreImpl: CookieStore + 'static> ImpitBuilder<CookieStoreImpl> {
     /// You can use pre-defined fingerprints from [`crate::fingerprint::database`] or create custom fingerprints.
     pub fn with_fingerprint(mut self, fingerprint: BrowserFingerprint) -> Self {
         self.fingerprint = Some(fingerprint);
+        self
+    }
+
+    /// Sets whether requests include the HTTP headers of the fingerprint set with
+    /// [`with_fingerprint`](Self::with_fingerprint). `true` by default.
+    ///
+    /// With `false`, the client still impersonates the browser's TLS and HTTP/2 fingerprint,
+    /// but sends the headers set with [`with_headers`](Self::with_headers) and per request instead,
+    /// in the order given, e.g. to send the headers of a `fetch()` call instead of those of a page
+    /// navigation. Headers that the request needs and that are not set, such as `Accept` or
+    /// `Accept-Encoding`, are added after them.
+    pub fn with_browser_headers(mut self, browser_headers: bool) -> Self {
+        self.browser_headers = browser_headers;
         self
     }
 
@@ -463,8 +479,14 @@ impl<CookieStoreImpl: CookieStore + 'static> Impit<CookieStoreImpl> {
         body: Option<ImpitBody>,
         headers: &[(String, String)],
     ) -> Result<ImpitRequest, ImpitError> {
+        let fingerprint = self
+            .config
+            .fingerprint
+            .as_ref()
+            .filter(|_| self.config.browser_headers);
+
         let headers = HttpHeadersBuilder::default()
-            .with_fingerprint(self.config.fingerprint.as_ref())
+            .with_fingerprint(fingerprint)
             .with_custom_headers(self.config.headers.as_deref().unwrap_or_default())
             .with_custom_headers(headers)
             .build()?;
