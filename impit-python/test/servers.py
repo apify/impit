@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import contextlib
+import datetime as dt
 import http.server
 import re
 import socket
+import ssl
 import threading
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+
+    import trustme
 
 
 @contextlib.contextmanager
@@ -71,6 +75,35 @@ def set_cookie_server(cookies: list[str]) -> Iterator[int]:
             pass
 
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield server.server_address[1]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@contextlib.contextmanager
+def tls_server(ca: trustme.CA) -> Iterator[int]:
+    """Answer every request with `ok` over HTTPS with a certificate issued by `ca`, and yield the port to call."""
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.send_header('Content-Length', '2')
+            self.end_headers()
+            self.wfile.write(b'ok')
+
+        def log_message(self, *_: object) -> None:
+            pass
+
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    now = dt.datetime.now(dt.timezone.utc)
+    # macOS rejects TLS server certificates that are valid for more than 825 days.
+    ca.issue_cert('127.0.0.1', not_before=now, not_after=now + dt.timedelta(days=1)).configure_cert(context)
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    server.socket = context.wrap_socket(server.socket, server_side=True)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
