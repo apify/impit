@@ -170,7 +170,7 @@ jobs:
             GITHUB_REPO: ${{ github.repository }}
 
         - name: Create release
-          uses: softprops/action-gh-release@v3.1.0
+          uses: softprops/action-gh-release@v3.1.1
           with:
             tag_name: "js-${{ needs.publish.outputs.new_version }}"
             name: "impit-node@${{ needs.publish.outputs.new_version }}"
