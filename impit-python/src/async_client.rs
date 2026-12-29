@@ -46,7 +46,7 @@ impl AsyncClient {
     }
 
     #[new]
-    #[pyo3(signature = (browser=None, http3=None, proxy=None, timeout=Some(Right(USE_CLIENT_DEFAULT_SENTINEL)), verify=None, default_encoding=None, follow_redirects=None, max_redirects=Some(20), cookie_jar=None, cookies=None, headers=None, local_address=None))]
+    #[pyo3(signature = (browser=None, http3=None, proxy=None, timeout=Some(Right(USE_CLIENT_DEFAULT_SENTINEL)), verify=None, default_encoding=None, follow_redirects=None, max_redirects=Some(20), cookie_jar=None, cookies=None, headers=None, local_address=None, browser_headers=true))]
     pub fn new(
         py: Python<'_>,
         browser: Option<String>,
@@ -61,6 +61,7 @@ impl AsyncClient {
         cookies: Option<crate::Bound<'_, crate::PyAny>>,
         headers: Option<IndexMap<String, String>>,
         local_address: Option<String>,
+        browser_headers: bool,
     ) -> PyResult<Self> {
         let builder = ImpitBuilder::default();
 
@@ -115,6 +116,8 @@ impl AsyncClient {
             Some(headers) => builder.with_headers(headers.into_iter().collect::<Vec<_>>()),
             None => builder,
         };
+
+        let builder = builder.with_browser_headers(browser_headers);
 
         let builder = match local_address {
             Some(local_address) => builder
